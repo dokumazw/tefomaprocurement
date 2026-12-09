@@ -3,5 +3,6 @@
   "installCommand": "npm install && npm run build --prefix shared",
   "buildCommand": "npm run build --prefix shared",
   "builds": [{ "src": "src/vercel.ts", "use": "@vercel/node" }],
-  "routes": [{ "src": "/(.*)", "dest": "src/vercel.ts" }]
+  "routes": [{ "src": "/(.*)", "dest": "src/vercel.ts" }],
+  "crons": [{ "path": "/api/internal/run-alert-jobs", "schedule": "0 * * * *" }]
 }
