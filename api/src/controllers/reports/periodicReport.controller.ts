@@ -16,6 +16,7 @@ import {
 } from '../../services/reportCore.service.js';
 import { catalogueFor, cleanFilters, filterOptions, LIBRARY, runLibraryReport } from '../../services/reportLibrary.service.js';
 import { renderPeriodicReportPdf, periodicReportFileName } from '../../services/periodicReportPdf.service.js';
+import { renderReportWorkbook } from '../../services/reportWorkbook.service.js';
 
 /** Roles that read the whole organisation's reports. */
 const ORGANISATION_ROLES = ['procurement_officer', 'finance', 'coo', 'admin'];
@@ -46,19 +47,26 @@ function fail(res: Response, error: any, what: string) {
   res.status(status).json({ success: false, message: status === 500 ? 'The report could not be made. Please try again.' : error.message });
 }
 
-async function sendPdf(req: Request, res: Response, report: ReportDocument) {
-  const pdf = await renderPeriodicReportPdf(report);
+const FILE_TYPES = {
+  pdf: { name: 'PDF', contentType: 'application/pdf', render: renderPeriodicReportPdf },
+  xlsx: { name: 'Excel', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', render: renderReportWorkbook }
+} as const;
+
+/** The report as a file to download, recorded in the audit log like every other download. */
+async function sendFile(req: Request, res: Response, report: ReportDocument, kind: keyof typeof FILE_TYPES) {
+  const type = FILE_TYPES[kind];
+  const file = await type.render(report);
   await createAuditLog({
     action: 'download',
     entity: 'PeriodicReport',
     entityLabel: `${report.reportId} ${report.startDate}${report.endDate !== report.startDate ? ` to ${report.endDate}` : ''}`,
     user: req.user,
-    description: `Downloaded "${report.title}" for ${report.label}`,
+    description: `Downloaded "${report.title}" ${/^At /.test(report.label) ? report.label.replace(/^At /, 'as at ') : `for ${report.label}`} as ${type.name}`,
     req
   });
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="${periodicReportFileName(report, 'pdf')}"`);
-  res.send(pdf);
+  res.setHeader('Content-Type', type.contentType);
+  res.setHeader('Content-Disposition', `attachment; filename="${periodicReportFileName(report, kind)}"`);
+  res.send(file);
 }
 
 // ─── The daily, weekly and monthly pack ───────────────────────────────────
@@ -71,14 +79,14 @@ function readPackQuery(req: Request): { period: ReportPeriod; date: string } | {
   return { period, date };
 }
 
-async function buildPack(req: Request, res: Response): Promise<PeriodicReport | null> {
+async function buildPack(req: Request, res: Response, allRows = false): Promise<PeriodicReport | null> {
   const query = readPackQuery(req);
   if ('error' in query) {
     res.status(400).json({ success: false, message: query.error });
     return null;
   }
   const scope = await scopeOr403(req, res);
-  return scope ? buildPeriodicReport({ ...query, scope }) : null;
+  return scope ? buildPeriodicReport({ ...query, scope, allRows }) : null;
 }
 
 export const getPeriodicReport = async (req: Request, res: Response): Promise<void> => {
@@ -93,9 +101,18 @@ export const getPeriodicReport = async (req: Request, res: Response): Promise<vo
 export const getPeriodicReportPdf = async (req: Request, res: Response): Promise<void> => {
   try {
     const report = await buildPack(req, res);
-    if (report) await sendPdf(req, res, report);
+    if (report) await sendFile(req, res, report, 'pdf');
   } catch (error) {
     fail(res, error, 'Periodic report PDF');
+  }
+};
+
+export const getPeriodicReportExcel = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const report = await buildPack(req, res, true);
+    if (report) await sendFile(req, res, report, 'xlsx');
+  } catch (error) {
+    fail(res, error, 'Periodic report Excel');
   }
 };
 
@@ -166,8 +183,17 @@ export const runReport = async (req: Request, res: Response): Promise<void> => {
 export const runReportPdf = async (req: Request, res: Response): Promise<void> => {
   try {
     const report = await runFromQuery(req, res);
-    if (report) await sendPdf(req, res, report);
+    if (report) await sendFile(req, res, report, 'pdf');
   } catch (error) {
     fail(res, error, 'Report PDF');
+  }
+};
+
+export const runReportExcel = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const report = await runFromQuery(req, res);
+    if (report) await sendFile(req, res, report, 'xlsx');
+  } catch (error) {
+    fail(res, error, 'Report Excel');
   }
 };

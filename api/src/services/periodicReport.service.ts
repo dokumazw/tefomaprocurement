@@ -39,6 +39,8 @@ export interface BuildOptions {
   date: string;
   scope: ReportScope;
   now?: Date;
+  /** Every row of every table, for the Excel copy; the screen, PDF and email list the first few of the longest. */
+  allRows?: boolean;
 }
 
 function limitTo<T extends { rows: any[] }>(section: T, max: number): T & { shownOf?: number } {
@@ -51,6 +53,7 @@ export async function buildPeriodicReport(options: BuildOptions): Promise<Period
   const ctx = await data.createContext({ from: w.from, to: w.to, startDate: w.startDate, endDate: w.endDate, scope: options.scope, now });
   const organisationWide = options.scope.kind === 'organisation';
   const waiting = await data.waitingNow(ctx);
+  const cap = <T extends { rows: any[] }>(section: T, max: number) => (options.allRows ? section : limitTo(section, max));
 
   const groups: ReportGroup[] = [
     {
@@ -68,7 +71,7 @@ export async function buildPeriodicReport(options: BuildOptions): Promise<Period
     {
       id: 'delays',
       title: 'Approvals and delays',
-      sections: [limitTo(waiting, 30), await data.approvalTimes(ctx), await data.processingTime(ctx), await data.missingSpecifications(ctx)]
+      sections: [cap(waiting, 30), await data.approvalTimes(ctx), await data.processingTime(ctx), await data.missingSpecifications(ctx)]
     },
     {
       id: 'receive-pay',
@@ -91,7 +94,7 @@ export async function buildPeriodicReport(options: BuildOptions): Promise<Period
       title: 'Stock and suppliers',
       sections: [
         ...(options.period === 'daily' ? [] : [await data.supplierRanking(ctx)]),
-        limitTo(await data.lowStock(ctx), 25),
+        cap(await data.lowStock(ctx), 25),
         await data.newSuppliers(ctx),
         await data.activatedSuppliers(ctx),
         await data.expiringDocuments(ctx)

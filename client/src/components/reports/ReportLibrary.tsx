@@ -9,7 +9,7 @@ import ReportTable from './ReportTable';
 import PeriodicReportSection from './PeriodicReportSection';
 import { formatReportCell, reportLocalDate, REPORT_TIME_ZONE } from '../../lib/reportFormat';
 import { PERIOD_PRESETS, isPreset, presetRange, type PeriodPreset } from '../../lib/reportPeriods';
-import { downloadReportExcel, saveBlob, scopeText, type ReportDocument } from '../../lib/reportExport';
+import { saveBlob, scopeText, type ReportDocument } from '../../lib/reportExport';
 
 type FilterKey = 'department' | 'site' | 'supplier' | 'category';
 type CatalogueReport = {
@@ -283,25 +283,15 @@ function ReportRunner({
   }, [JSON.stringify(query)]);
 
   const fileBase = `${def.id}-${dates.from}${dates.to !== dates.from ? `-to-${dates.to}` : ''}`;
-  const downloadPdf = async () => {
+  // Both files are made by the API, which records the download in the audit log.
+  const download = async (kind: 'pdf' | 'xlsx') => {
     try {
-      setDownloading('pdf');
-      const res = await api.get('/reports/run/pdf', { params: query, responseType: 'blob' });
-      const name = /filename="([^"]+)"/.exec(String(res.headers?.['content-disposition'] || ''))?.[1] || `${fileBase}.pdf`;
+      setDownloading(kind);
+      const res = await api.get(`/reports/run/${kind}`, { params: query, responseType: 'blob' });
+      const name = /filename="([^"]+)"/.exec(String(res.headers?.['content-disposition'] || ''))?.[1] || `${fileBase}.${kind}`;
       saveBlob(res.data, name);
     } catch {
-      showToast('The PDF could not be made. Please try again.', 'error');
-    } finally {
-      setDownloading('');
-    }
-  };
-  const downloadExcel = async () => {
-    if (!report) return;
-    try {
-      setDownloading('xlsx');
-      await downloadReportExcel(report, `${fileBase}.xlsx`);
-    } catch {
-      showToast('The Excel file could not be made. Please try again.', 'error');
+      showToast(`The ${kind === 'pdf' ? 'PDF' : 'Excel file'} could not be made. Please try again.`, 'error');
     } finally {
       setDownloading('');
     }
@@ -323,11 +313,11 @@ function ReportRunner({
   return (
     <div>
       <ReportsTabRow tabs={tabs}>
-        <button type="button" onClick={downloadPdf} disabled={!report || !!downloading} className={`${TOOLBAR_BUTTON} disabled:opacity-50`}>
+        <button type="button" onClick={() => download('pdf')} disabled={!report || !!downloading} className={`${TOOLBAR_BUTTON} disabled:opacity-50`}>
           {downloading === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           PDF
         </button>
-        <button type="button" onClick={downloadExcel} disabled={!report || !!downloading} className={`${TOOLBAR_BUTTON} disabled:opacity-50`}>
+        <button type="button" onClick={() => download('xlsx')} disabled={!report || !!downloading} className={`${TOOLBAR_BUTTON} disabled:opacity-50`}>
           {downloading === 'xlsx' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
           Excel
         </button>

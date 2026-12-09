@@ -82,6 +82,11 @@ export interface ReportDocument {
 export const REPORT_TIME_ZONE = 'Africa/Harare';
 const OFFSET_MS = 2 * 60 * 60 * 1000;
 export const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The local clock time held as if it were UTC, for Excel, whose dates have no time zone. */
+export function localWallClock(at: Date): Date {
+  return new Date(at.getTime() + OFFSET_MS);
+}
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
