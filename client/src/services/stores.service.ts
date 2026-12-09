@@ -27,11 +27,16 @@ export const storesAPI: any = {
   getTransferSites: () => http.get('/stores/sites'),
   getPendingPurchaseRequisitions: (params?: any) => http.get('/stores/purchase-requisitions/pending', { params }),
   getReviewedPurchaseRequisitions: (params?: any) => http.get('/stores/purchase-requisitions/reviewed', { params }),
-  autoProcessPurchaseRequisition: (id: any) => http.put(`/stores/purchase-requisitions/${id}/auto-process`),
+  // The procurement officers a requisition leaving stores can be sent to.
+  getProcurementOfficers: () => http.get('/stores/procurement-officers'),
+  // `assignedOfficerId` sends what goes to procurement to that one officer; without it, to all of them.
+  autoProcessPurchaseRequisition: (id: any, data?: { assignedOfficerId?: string }) =>
+    http.put(`/stores/purchase-requisitions/${id}/auto-process`, data),
   issuePurchaseRequisitionLine: (id: any, data: any) =>
     http.put(`/stores/purchase-requisitions/${id}/issue-line`, data),
   setPurchaseRequisitionLineCategory: (id: any, data: { lineIndex: number; category: string }) =>
     http.put(`/stores/purchase-requisitions/${id}/line-category`, data),
   fulfillPurchaseRequisition: (id: any, data?: any) => http.put(`/stores/purchase-requisitions/${id}/fulfill`, data),
-  forwardPurchaseRequisition: (id: any, data?: any) => http.put(`/stores/purchase-requisitions/${id}/forward`, data)
+  forwardPurchaseRequisition: (id: any, data?: { notes?: string; assignedOfficerId?: string }) =>
+    http.put(`/stores/purchase-requisitions/${id}/forward`, data)
 };

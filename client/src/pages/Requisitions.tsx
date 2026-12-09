@@ -413,6 +413,15 @@ export default function Requisitions() {
                           `${itemCountOf(req)} ${itemCountOf(req) === 1 ? 'item' : 'items'}`
                         ].filter(Boolean).join(' · ')}
                       </p>
+                      {/* Stores sent it to one officer: theirs to accept, shown so the Head of Procurement knows whose it is. */}
+                      {req.assignedOfficer && (
+                        <p className="text-xs text-primary mt-0.5">
+                          Assigned to{' '}
+                          {String(req.assignedOfficer._id) === userId
+                            ? 'you'
+                            : `${req.assignedOfficer.firstName} ${req.assignedOfficer.lastName}`}
+                        </p>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 border-b border-gray-100 whitespace-nowrap align-top">
                       {(() => {

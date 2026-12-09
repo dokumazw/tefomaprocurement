@@ -36,11 +36,12 @@ const getReviewedPurchaseRequisitions = async (req: Request, res: Response): Pro
     const [total, requisitions] = await Promise.all([
       PurchaseRequisition.countDocuments(filter),
       PurchaseRequisition.find(filter)
-        .select('requisitionNumber title status estimatedTotal currency department site requestedBy storesReviewedBy storesReviewedAt storesReviewNotes requiredDate items.description items.quantity items.unit items.quantityFulfilledFromStock')
+        .select('requisitionNumber title status estimatedTotal currency department site requestedBy storesReviewedBy storesReviewedAt storesReviewNotes assignedOfficer requiredDate items.description items.quantity items.unit items.quantityFulfilledFromStock')
         .populate('requestedBy', 'firstName lastName')
         .populate('department', 'name code')
         .populate('site', 'code name')
         .populate('storesReviewedBy', 'firstName lastName')
+        .populate('assignedOfficer', 'firstName lastName')
         .sort({ storesReviewedAt: -1 })
         .skip(skip)
         .limit(limitNum)

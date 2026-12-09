@@ -115,11 +115,18 @@ export default function RequisitionDetail() {
   // The RFQ form opens over this page, so the officer keeps their place.
   const [creatingRfq, setCreatingRfq] = useState(false);
 
+  // Stores may have sent it to one officer by name; then it is theirs to trim
+  // and accept, or the Head of Procurement's. The API refuses anyone else.
+  const assignedElsewhere =
+    user?.role === 'procurement_officer' &&
+    !!requisition?.assignedOfficer &&
+    String(requisition.assignedOfficer._id || requisition.assignedOfficer) !== userId;
+
   // An approver may drop line items they don't want purchased before approving.
   const canEditItems =
     requisition &&
     ((requisition.status === 'pending_hod' && isDepartment) ||
-      (requisition.status === 'pending_acceptance' && isProcurement));
+      (requisition.status === 'pending_acceptance' && isProcurement && !assignedElsewhere));
 
   useEffect(() => {
     fetchRequisition();
@@ -837,7 +844,11 @@ export default function RequisitionDetail() {
                   person: requisition.storesReviewedBy || requisition.processedBy,
                   at: requisition.storesReviewedBy ? requisition.storesReviewedAt : undefined,
                   empty: '—'
-                }
+                },
+                // Only when stores named one officer; otherwise it went to all of them.
+                ...(requisition.assignedOfficer
+                  ? [{ label: 'Assigned to (Procurement)', person: requisition.assignedOfficer, at: undefined, empty: '—' }]
+                  : [])
               ].map((row) => (
                 <div key={row.label} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
                   <dt className="text-xs text-gray-500 pt-0.5">{row.label}</dt>

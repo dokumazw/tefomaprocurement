@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { PurchaseRequisition, PurchaseOrder, Quotation, Delivery } from '../../models/index.js';
 import { isProcurementHead } from '@fossil/shared';
 import { resolveUserDepartmentIds } from '../../lib/departmentScope.js';
+import { notAwaitingAnotherOfficer } from '../../lib/officerAssignment.js';
 import { DELIVERED_TO_STORES, collectionState, storeRequisitionsByRequisition, unitsReceivedOn, type LinkedStoreRequisition } from '../../lib/requisitionLinks.js';
 
 // Statuses procurement works with, across every department.
@@ -11,7 +12,7 @@ const PROCUREMENT_STATUSES = ['pending_acceptance', 'accepted', 'sourcing', 'quo
 // This feeds the requisitions table, so a row carries only what the table
 // shows or acts on; everything else comes from GET /requisitions/:id.
 // `items._id` is read for the line count only.
-const ROW_FIELDS = 'requisitionNumber title priority status createdAt department requestedBy rfq items._id budgetCheck restock';
+const ROW_FIELDS = 'requisitionNumber title priority status createdAt department requestedBy rfq items._id budgetCheck restock assignedOfficer';
 // The RFQ form raises an RFQ from an accepted row of this list
 // (?status=accepted) and copies its lines and justification, so accepted rows
 // keep those in full.
@@ -22,7 +23,8 @@ const getPendingRequisitions = async (req: Request, res: Response): Promise<any>
   try {
     const { status, search, page = 1, limit = 20 } = req.query as Record<string, any>;
 
-    const query: any = { isDeleted: false };
+    // An officer's queue leaves out what stores sent to another officer by name.
+    const query: any = { isDeleted: false, ...notAwaitingAnotherOfficer(req.user) };
 
     // The Head of Procurement works from this list but is still the head of
     // their own department, so its requisitions show here at every stage —
@@ -74,6 +76,7 @@ const getPendingRequisitions = async (req: Request, res: Response): Promise<any>
       PurchaseRequisition.populate(requisitions, [
         { path: 'department', select: 'name code', options: { lean: true } },
         { path: 'requestedBy', select: 'firstName lastName', options: { lean: true } },
+        { path: 'assignedOfficer', select: 'firstName lastName', options: { lean: true } },
         { path: 'rfq', select: 'rfqNumber', options: { lean: true } }
       ]),
       rfqIds.length > 0
@@ -164,6 +167,9 @@ const getPendingRequisitions = async (req: Request, res: Response): Promise<any>
         restock: Boolean(r.restock),
         rfq: r.rfq
       };
+
+      // Who stores sent it to, while that still decides who accepts it.
+      if (r.assignedOfficer && r.status === 'pending_acceptance') row.assignedOfficer = r.assignedOfficer;
 
       const source = sourceById.get(r._id.toString());
       if (source) {

@@ -4,6 +4,7 @@ import { PurchaseRequisition } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
 import { createNotification } from '../../services/notification.service.js';
 import { canActOnDepartment } from '../../lib/departmentScope.js';
+import { assignedToAnotherOfficer } from '../../lib/officerAssignment.js';
 import { refuseInvalid } from '../../lib/validation.js';
 
 /**
@@ -45,7 +46,8 @@ const updateRequisitionItem = async (req: Request, res: Response): Promise<any> 
       status === 'pending_acceptance' &&
       (role === 'procurement_officer' || isProcurementHead(req.user))
     ) {
-      authorized = true;
+      // Sent by stores to one officer: only they trim it before accepting.
+      authorized = !assignedToAnotherOfficer(requisition, req.user);
     }
 
     if (!authorized) {

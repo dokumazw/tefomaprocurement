@@ -160,6 +160,10 @@ export default function StoresReviewedList() {
                       {pr.storesReviewedBy && (
                         <p className="text-xs text-gray-500 mt-0.5">by {pr.storesReviewedBy.firstName} {pr.storesReviewedBy.lastName}</p>
                       )}
+                      {/* Named only when stores chose one officer; otherwise it went to all of them. */}
+                      {forwarded && pr.assignedOfficer && (
+                        <p className="text-xs text-gray-500 mt-0.5">to {pr.assignedOfficer.firstName} {pr.assignedOfficer.lastName}</p>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 border-b border-gray-100 align-top whitespace-nowrap font-medium text-gray-900">
                       {formatCurrency(pr.estimatedTotal || 0, pr.currency || getCurrentSbuCurrency())}

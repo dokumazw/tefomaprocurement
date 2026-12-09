@@ -97,6 +97,13 @@ export interface IPurchaseRequisition extends Document {
   storesReviewedBy?: mongoose.Types.ObjectId | any;
   storesReviewedAt?: Date;
   storesReviewNotes?: string;
+  /**
+   * The procurement officer stores sent this to. Absent when it went to every
+   * officer, which is also how every requisition from before this existed reads.
+   * While it awaits acceptance, only that officer (or the Head of Procurement)
+   * can take it up.
+   */
+  assignedOfficer?: mongoose.Types.ObjectId | any;
   statusHistory: IStatusHistory[];
   /**
    * The department's budget position at the moment this was submitted, kept so
@@ -322,6 +329,7 @@ const PurchaseRequisitionSchema = new Schema<IPurchaseRequisition>({
   storesReviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   storesReviewedAt: Date,
   storesReviewNotes: String,
+  assignedOfficer: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   cancelledAt: Date,
   cancellationReason: String,

@@ -1,9 +1,10 @@
 import type { Request, Response } from 'express';
-import { validateRequisitionStoresNotes } from '@fossil/shared';
+import { validateRequisitionStoresAutoProcess } from '@fossil/shared';
 import { PurchaseRequisition } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
 import { resolveSiteId } from '../../lib/siteScope.js';
 import { refuseInvalid } from '../../lib/validation.js';
+import { officerNamedIn } from '../../lib/officerAssignment.js';
 import {
   linesShortOfStock,
   missingCategoryMessage,
@@ -14,8 +15,8 @@ import {
 const autoProcessRequisition = async (req: Request, res: Response): Promise<any> => {
   try {
     const { id } = req.params;
-    const { notes } = req.body;
-    if (refuseInvalid(res, validateRequisitionStoresNotes(req.body || {}))) return;
+    const { notes, assignedOfficerId } = req.body || {};
+    if (refuseInvalid(res, validateRequisitionStoresAutoProcess({ notes, assignedOfficerId }))) return;
 
     const requisition = await PurchaseRequisition.findById(id);
     if (!requisition || requisition.isDeleted) {
@@ -39,10 +40,15 @@ const autoProcessRequisition = async (req: Request, res: Response): Promise<any>
       return res.status(400).json({ success: false, message: missingCategory, errors });
     }
 
+    // Who takes what stock cannot cover: one officer when stores names one.
+    const officer = await officerNamedIn(res, assignedOfficerId);
+    if (officer === undefined) return;
+
     const { requisition: updated, summary, message } = await processRequisitionAgainstStock(
       requisition,
       req.user,
-      notes || 'Auto-processed against stock'
+      notes || 'Auto-processed against stock',
+      officer
     );
 
     await createAuditLog({

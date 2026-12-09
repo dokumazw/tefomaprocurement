@@ -13,6 +13,7 @@ import { listPendingAuthorizations } from '../../services/pendingAuthorization.s
 import { countRfqsAwaitingQuote } from './getStats.controller.js';
 import { awaitingActivationFilter } from '../../services/supplierActivation.service.js';
 import { awaitingReceiptFilter } from '../../services/awaitingReceipt.service.js';
+import { notAwaitingAnotherOfficer } from '../../lib/officerAssignment.js';
 
 /**
  * Counts of work waiting on the signed-in user, for the sidebar badges.
@@ -132,10 +133,12 @@ const getActionCounts = async (req: Request, res: Response): Promise<any> => {
     if (procurement) {
       // Procurement acts on requisitions handed to them by stores. The Head of
       // Procurement's list also carries their own department's HOD approvals,
-      // so those stay in the number.
+      // so those stay in the number. An officer's number leaves out what
+      // stores sent to another officer by name, as their list does.
       const accepting = PurchaseRequisition.countDocuments({
         status: 'pending_acceptance',
-        isDeleted: false
+        isDeleted: false,
+        ...notAwaitingAnotherOfficer(user)
       }).exec();
       pending['/app/requisitions'] = procHead
         ? Promise.all([accepting, countRequisitionsAwaitingHod(user)]).then(([a, b]) => a + b)

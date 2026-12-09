@@ -28,6 +28,7 @@ import getTransferSites from './getTransferSites.controller.js';
 import updateInventoryLevels from './updateInventoryLevels.controller.js';
 import getInventoryUsage from './getInventoryUsage.controller.js';
 import createRestockRequisition from './createRestockRequisition.controller.js';
+import getProcurementOfficers from './getProcurementOfficers.controller.js';
 
 export default {
   receiveGoods,
@@ -59,5 +60,6 @@ export default {
   getTransferSites,
   updateInventoryLevels,
   getInventoryUsage,
-  createRestockRequisition
+  createRestockRequisition,
+  getProcurementOfficers
 };

@@ -10,7 +10,7 @@ import TableSkeleton from '../components/TableSkeleton';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagination';
 import Tabs from '../components/Tabs';
 import StoresReviewedList from '../components/StoresReviewedList';
-import StoresReviewDrawer, { allLinesIssued, linesNeedingCategory } from '../components/StoresReviewDrawer';
+import StoresReviewDrawer, { allLinesIssued, linesNeedingCategory, type SendTo } from '../components/StoresReviewDrawer';
 
 export default function StoresPrReview() {
   const { showToast } = useToast();
@@ -75,34 +75,49 @@ export default function StoresPrReview() {
 
   const ACTIONS = {
     forward: {
-      call: (id: string) => storesAPI.forwardPurchaseRequisition(id, { notes: 'Forwarded to procurement after stores review' }),
-      done: (_res: any) => 'Forwarded to procurement — follow it under "Sent on"',
+      call: (id: string, sendTo: SendTo) =>
+        storesAPI.forwardPurchaseRequisition(id, {
+          notes: 'Forwarded to procurement after stores review',
+          ...(sendTo.assignedOfficerId ? { assignedOfficerId: sendTo.assignedOfficerId } : {})
+        }),
+      done: (_res: any, sendTo: SendTo) =>
+        `Forwarded to ${sendTo.officerName || 'procurement'} — follow it under "Sent on"`,
       failed: 'Action failed'
     },
     auto: {
-      call: (id: string) => storesAPI.autoProcessPurchaseRequisition(id),
-      done: (res: any) => res.data.message || 'Auto-processed against stock',
+      call: (id: string, sendTo: SendTo) =>
+        storesAPI.autoProcessPurchaseRequisition(
+          id,
+          sendTo.assignedOfficerId ? { assignedOfficerId: sendTo.assignedOfficerId } : undefined
+        ),
+      done: (res: any, _sendTo: SendTo) => res.data.message || 'Auto-processed against stock',
       failed: 'Auto-process failed'
     },
     fulfill: {
-      call: (id: string) => storesAPI.fulfillPurchaseRequisition(id, { notes: 'All lines issued from stock' }),
-      done: (_res: any) => 'Requisition fulfilled from stock',
+      call: (id: string, _sendTo: SendTo) => storesAPI.fulfillPurchaseRequisition(id, { notes: 'All lines issued from stock' }),
+      done: (_res: any, _sendTo: SendTo) => 'Requisition fulfilled from stock',
       failed: 'Fulfill failed'
     }
   };
 
-  /** Run a decision on the IR under review; it leaves the queue when it succeeds. */
-  const act = async (action: keyof typeof ACTIONS) => {
-    if (!reviewing) return;
+  /**
+   * Run a decision on the IR under review; it leaves the queue when it
+   * succeeds. `sendTo` is the procurement officer chosen for what goes on to
+   * procurement, if one was. Resolves to the error when the API refuses.
+   */
+  const act = async (action: keyof typeof ACTIONS, sendTo: SendTo = {}): Promise<any> => {
+    if (!reviewing) return null;
     const { call, done, failed } = ACTIONS[action];
     try {
       setActing(action);
-      const res = await call(reviewing._id);
-      showToast(done(res), 'success');
+      const res = await call(reviewing._id, sendTo);
+      showToast(done(res, sendTo), 'success');
       closeReview();
       load();
+      return null;
     } catch (error: any) {
       showToast(error.response?.data?.message || failed, 'error');
+      return error;
     } finally {
       setActing(null);
     }
@@ -112,7 +127,7 @@ export default function StoresPrReview() {
     <div className="p-6">
       <PageHeader
         title="Internal Requisitions — Stores Review"
-        subtitle="Open each IR to check its lines against stock and issue what you hold. Categorise what is still owed, then forward it to procurement."
+        subtitle="Open each IR to check its lines against stock and issue what you hold. Categorise what is still owed, then forward it to procurement — to one officer, or to all of them."
       />
 
       <Tabs

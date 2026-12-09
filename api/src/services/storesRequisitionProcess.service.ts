@@ -2,6 +2,7 @@ import { isValidCategoryCode } from '@fossil/shared';
 import { PurchaseRequisition, Item, Inventory, StoreTransaction } from '../models/index.js';
 import { createNotification, notifyUsersByRole } from './notification.service.js';
 import { resolveSiteId } from '../lib/siteScope.js';
+import { officerName } from '../lib/officerAssignment.js';
 import { nextNumber } from './numbering.service.js';
 import type { Document } from 'mongoose';
 
@@ -97,6 +98,34 @@ export async function generateStoresIssueNumber(requisition: Document): Promise<
   return nextNumber(requisition, { type: 'storesIssue', prefix: 'SI', field: 'storesIssueNumber' });
 }
 
+/**
+ * Tell procurement a requisition has left stores and awaits acceptance: the
+ * one officer it was sent to, or every officer when it was sent to none in
+ * particular.
+ */
+export async function notifyProcurementOfForward(requisition: any, sentBy: any, officer?: any | null): Promise<void> {
+  const notice = {
+    type: 'requisition_submitted',
+    title: 'Requisition ready for procurement',
+    entity: 'PurchaseRequisition',
+    entityId: requisition._id,
+    relatedUser: sentBy._id
+  };
+  if (officer) {
+    await createNotification({
+      ...notice,
+      recipient: officer._id,
+      title: 'Requisition assigned to you',
+      message: `Requisition ${requisition.requisitionNumber} passed stores review and was assigned to you for acceptance.`
+    });
+    return;
+  }
+  await notifyUsersByRole('procurement_officer', {
+    ...notice,
+    message: `Requisition ${requisition.requisitionNumber} passed stores review and requires acceptance.`
+  });
+}
+
 export interface ProcessResult {
   requisition: any;
   summary: {
@@ -112,11 +141,15 @@ export interface ProcessResult {
 /**
  * Check inventory and issue available stock; forward any shortfall to procurement.
  * Mirrors the paper IR "Qty Delivered" column digitally.
+ *
+ * `officer` is the procurement officer the shortfall goes to; without one it
+ * goes to every officer.
  */
 export async function processRequisitionAgainstStock(
   requisition: any,
   user: any,
-  notes?: string
+  notes?: string,
+  officer?: any | null
 ): Promise<ProcessResult> {
   const siteId = requisition.site || (await resolveSiteId(user));
 
@@ -229,6 +262,7 @@ export async function processRequisitionAgainstStock(
   } else {
     requisition.items = shortfallItems as any;
     requisition.status = 'pending_acceptance';
+    requisition.assignedOfficer = officer?._id;
     requisition.storesReviewNotes = issuedLines.length
       ? `${notes || 'Auto-processed'}: issued (${issuedSummary}); balance to procurement.`
       : notes || 'No matching stock — forwarded to procurement.';
@@ -245,7 +279,7 @@ export async function processRequisitionAgainstStock(
       action: 'forwarded_to_procurement',
       by: user._id,
       role: user.role,
-      comments: `${shortfallItems.length} line(s) forwarded to procurement`
+      comments: `${shortfallItems.length} line(s) forwarded to procurement${officer ? `, assigned to ${officerName(officer)}` : ''}`
     });
   }
 
@@ -268,22 +302,16 @@ export async function processRequisitionAgainstStock(
   });
 
   if (requisition.status === 'pending_acceptance') {
-    await notifyUsersByRole('procurement_officer', {
-      type: 'requisition_submitted',
-      title: 'Requisition ready for procurement',
-      message: `Requisition ${requisition.requisitionNumber} passed stores review and needs acceptance.`,
-      entity: 'PurchaseRequisition',
-      entityId: requisition._id,
-      relatedUser: user._id
-    });
+    await notifyProcurementOfForward(requisition, user, officer);
   }
 
+  const sentTo = officer ? officerName(officer) : 'procurement';
   const message =
     requisition.status === 'fulfilled'
       ? 'Requisition fully fulfilled from stock'
       : issuedLines.length
-      ? 'Available stock issued; balance forwarded to procurement'
-      : 'No matching stock — requisition forwarded to procurement';
+      ? `Available stock issued; balance forwarded to ${sentTo}`
+      : `No matching stock — requisition forwarded to ${sentTo}`;
 
   return { requisition, summary, message };
 }

@@ -5,6 +5,7 @@ import { PurchaseRequisition } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
 import { refuseInvalid } from '../../lib/validation.js';
 import { createNotification } from '../../services/notification.service.js';
+import { refuseIfAssignedElsewhere } from '../../lib/officerAssignment.js';
 
 const rejectRequisition = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -27,6 +28,9 @@ const rejectRequisition = async (req: Request, res: Response): Promise<any> => {
         message: 'Requisition is not pending acceptance'
       });
     }
+
+    // Sent by stores to one officer: theirs to decide, or the Head of Procurement's.
+    if (refuseIfAssignedElsewhere(res, requisition, req.user)) return;
 
     (requisition as any).status = 'rejected';
     (requisition as any).processedBy = req.user!._id;

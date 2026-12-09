@@ -33,6 +33,12 @@ export const allLinesIssued = (requisition: any): boolean =>
 
 type Action = 'forward' | 'auto' | 'fulfill';
 
+/** The procurement officer a requisition is sent to; none means every officer. */
+export interface SendTo {
+  assignedOfficerId?: string;
+  officerName?: string;
+}
+
 /**
  * Stores' review of one IR: each line with the stock held for it, the category
  * for anything going on to procurement, and a way into the inventory to issue
@@ -49,7 +55,12 @@ export default function StoresReviewDrawer({
   onClose: () => void;
   /** The requisition with a line changed here, so the list behind stays in step. */
   onUpdated: (requisition: any) => void;
-  onAction: (action: Action) => void;
+  /**
+   * Runs the decision; `sendTo` names the officer for what goes on to
+   * procurement. Resolves to the error when the API refuses it, so a refusal
+   * that names a field can show on it.
+   */
+  onAction: (action: Action, sendTo?: SendTo) => Promise<any>;
   /** The action in progress, if any. */
   acting: Action | null;
 }) {
@@ -58,6 +69,9 @@ export default function StoresReviewDrawer({
   const [savingLine, setSavingLine] = useState<number | null>(null);
   // A category a line's save was refused for, by line.
   const [lineErrors, setLineErrors] = useState<Record<number, string>>({});
+  // Who takes what leaves stores: one officer, or all of them when none is chosen.
+  const [officers, setOfficers] = useState<any[]>([]);
+  const [officerId, setOfficerId] = useState('');
 
   const lines: any[] = requisition.items || [];
   const needCategory = linesNeedingCategory(requisition).length;
@@ -66,15 +80,42 @@ export default function StoresReviewDrawer({
   // Forwarding needs a category on every line still owed, as the API checks.
   // The validator reads the lines; the hook watches just what it depends on.
   const forward = useFormValidation(
-    () => validateRequisitionStoresForward({ items: lines }),
-    lines.map((line) => [line.quantity, line.quantityFulfilledFromStock, line.category])
+    () => validateRequisitionStoresForward({ items: lines, assignedOfficerId: officerId }),
+    [officerId, ...lines.map((line) => [line.quantity, line.quantityFulfilledFromStock, line.category])]
   );
+
+  // Without the list the choice is simply not offered: it goes to all officers, as before.
+  useEffect(() => {
+    let cancelled = false;
+    storesAPI
+      .getProcurementOfficers()
+      .then((res: any) => {
+        if (!cancelled) setOfficers(res.data.data || []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Another requisition opened here starts clean.
   useEffect(() => {
     forward.reset();
     setLineErrors({});
+    setOfficerId('');
   }, [requisition._id]);
+
+  const officer = officers.find((o) => o._id === officerId);
+  const sendTo: SendTo = officer
+    ? { assignedOfficerId: officer._id, officerName: `${officer.firstName} ${officer.lastName}` }
+    : {};
+  const officerError = forward.errors.assignedOfficerId;
+
+  /** A refusal that names a field (the officer, a line's category) shows on that field. */
+  const run = async (action: Action) => {
+    const error = await onAction(action, sendTo);
+    if (error) forward.fromServer(error);
+  };
 
   const setLineError = (lineIndex: number, message: string) =>
     setLineErrors((current) => {
@@ -106,7 +147,7 @@ export default function StoresReviewDrawer({
 
   const forwardToProcurement = () => {
     if (!forward.check()) return;
-    onAction('forward');
+    run('forward');
   };
 
   /** Open the inventory searched for this line, ready to issue it against the IR. */
@@ -138,7 +179,7 @@ export default function StoresReviewDrawer({
           <button
             type="button"
             disabled={!!acting}
-            onClick={() => onAction('fulfill')}
+            onClick={() => run('fulfill')}
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50"
           >
             {acting === 'fulfill' && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -146,10 +187,32 @@ export default function StoresReviewDrawer({
           </button>
         ) : (
           <>
+            {officers.length > 0 && (
+              <div className="mr-auto">
+                <label className="flex items-center gap-2 text-sm text-gray-600">
+                  <span className="whitespace-nowrap">Send to</span>
+                  <select
+                    value={officerId}
+                    onChange={(e) => setOfficerId(e.target.value)}
+                    disabled={!!acting}
+                    aria-invalid={officerError ? true : undefined}
+                    className="min-w-[13rem] px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm text-gray-700 focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-50"
+                  >
+                    <option value="">All procurement officers</option>
+                    {officers.map((o) => (
+                      <option key={o._id} value={o._id}>
+                        {o.firstName} {o.lastName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <FieldError message={officerError} />
+              </div>
+            )}
             <button
               type="button"
               disabled={!!acting}
-              onClick={() => onAction('auto')}
+              onClick={() => run('auto')}
               title="Issue whatever is in stock and forward the rest"
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
             >

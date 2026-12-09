@@ -3,13 +3,17 @@ import { validateRequisitionStoresForward } from '@fossil/shared';
 import { PurchaseRequisition } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
 import { refuseInvalid } from '../../lib/validation.js';
-import { notifyUsersByRole } from '../../services/notification.service.js';
-import { linesStillOpen, missingCategoryMessage } from '../../services/storesRequisitionProcess.service.js';
+import { officerName, officerNamedIn } from '../../lib/officerAssignment.js';
+import {
+  linesStillOpen,
+  missingCategoryMessage,
+  notifyProcurementOfForward
+} from '../../services/storesRequisitionProcess.service.js';
 
 const forwardRequisitionToProcurement = async (req: Request, res: Response): Promise<any> => {
   try {
     const { id } = req.params;
-    const { notes } = req.body;
+    const { notes, assignedOfficerId } = req.body;
 
     const requisition = await PurchaseRequisition.findById(id);
     if (!requisition || requisition.isDeleted) {
@@ -24,14 +28,22 @@ const forwardRequisitionToProcurement = async (req: Request, res: Response): Pro
     }
 
     // Every line still owed needs a category (`items.0.category`), and notes stay short.
-    if (refuseInvalid(res, validateRequisitionStoresForward({ notes, items: requisition.items }))) return;
+    if (refuseInvalid(res, validateRequisitionStoresForward({ notes, assignedOfficerId, items: requisition.items }))) {
+      return;
+    }
 
     const missingCategory = missingCategoryMessage(linesStillOpen(requisition));
     if (missingCategory) {
       return res.status(400).json({ success: false, message: missingCategory });
     }
 
+    // One officer when stores names one; every officer otherwise.
+    const officer = await officerNamedIn(res, assignedOfficerId);
+    if (officer === undefined) return;
+    const assignedNote = officer ? ` — assigned to ${officerName(officer)}` : '';
+
     requisition.status = 'pending_acceptance';
+    requisition.assignedOfficer = officer?._id;
     requisition.storesReviewedBy = req.user!._id;
     requisition.storesReviewedAt = new Date();
     requisition.storesReviewNotes = notes || 'Forwarded to procurement — stock unavailable';
@@ -39,7 +51,7 @@ const forwardRequisitionToProcurement = async (req: Request, res: Response): Pro
       action: 'forwarded_to_procurement',
       by: req.user!._id,
       role: req.user!.role,
-      comments: notes || 'Forwarded to procurement'
+      comments: `${notes || 'Forwarded to procurement'}${assignedNote}`
     });
 
     await requisition.save();
@@ -49,23 +61,16 @@ const forwardRequisitionToProcurement = async (req: Request, res: Response): Pro
       entity: 'PurchaseRequisition',
       entityId: requisition._id,
       user: req.user,
-      description: `Forwarded PR ${requisition.requisitionNumber} to procurement`,
-      newData: { status: 'pending_acceptance' },
+      description: `Forwarded PR ${requisition.requisitionNumber} to procurement${assignedNote}`,
+      newData: { status: 'pending_acceptance', assignedOfficer: officer?._id || null },
       req
     });
 
-    await notifyUsersByRole('procurement_officer', {
-      type: 'requisition_submitted',
-      title: 'Requisition ready for procurement',
-      message: `Requisition ${requisition.requisitionNumber} passed stores review and requires acceptance.`,
-      entity: 'PurchaseRequisition',
-      entityId: requisition._id,
-      relatedUser: req.user!._id
-    });
+    await notifyProcurementOfForward(requisition, req.user, officer);
 
     res.status(200).json({
       success: true,
-      message: 'Requisition forwarded to procurement queue',
+      message: officer ? `Requisition forwarded to ${officerName(officer)}` : 'Requisition forwarded to procurement queue',
       data: requisition
     });
   } catch (error) {

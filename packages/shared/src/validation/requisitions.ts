@@ -263,12 +263,32 @@ export function validateRequisitionStoresNotes(input: { notes?: unknown }): Fiel
 }
 
 /**
- * Stores forwards a requisition to procurement. Every line still owed needs a
- * category, since procurement matches suppliers on it: `items.0.category`.
+ * Stores processes a requisition against stock, and what stock cannot cover
+ * goes to procurement: to the one officer named, or to every officer when none
+ * is. Whether the id is an active procurement officer is the API's to check.
  */
-export function validateRequisitionStoresForward(input: { notes?: unknown; items?: unknown }): FieldErrors {
+export function validateRequisitionStoresAutoProcess(input: {
+  notes?: unknown;
+  assignedOfficerId?: unknown;
+}): FieldErrors {
   const v = new FormErrors();
   v.merge(validateRequisitionStoresNotes(input));
+  v.add('assignedOfficerId', objectId(input.assignedOfficerId, 'Choose a procurement officer from the list'));
+  return v.errors;
+}
+
+/**
+ * Stores forwards a requisition to procurement, to one officer or to all of
+ * them. Every line still owed needs a category, since procurement matches
+ * suppliers on it: `items.0.category`.
+ */
+export function validateRequisitionStoresForward(input: {
+  notes?: unknown;
+  items?: unknown;
+  assignedOfficerId?: unknown;
+}): FieldErrors {
+  const v = new FormErrors();
+  v.merge(validateRequisitionStoresAutoProcess(input));
   const lines: unknown[] = Array.isArray(input.items) ? input.items : [];
   lines.forEach((entry, index) => {
     const line = asRecord(entry);

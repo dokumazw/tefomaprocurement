@@ -7,6 +7,7 @@ import { buildRoleReportCharts } from '../../lib/reportAnalytics.js';
 import { countLowStock } from '../../lib/stockLevels.js';
 import { buildSiteFilterAsync } from '../../lib/siteScope.js';
 import { resolveUserDepartmentIds } from '../../lib/departmentScope.js';
+import { notAwaitingAnotherOfficer } from '../../lib/officerAssignment.js';
 import { currentBaseCurrency } from '../../tenancy/sbuContext.js';
 import { awaitingActivationFilter } from '../../services/supplierActivation.service.js';
 import { computeCostSavings, type CostSavings } from '../../services/costSavings.service.js';
@@ -377,7 +378,8 @@ async function buildRoleStats(
         count.totalQuotations(),
         count.totalRFQs(),
         Quotation.countDocuments({ status: 'accepted', isDeleted: false }),
-        PurchaseRequisition.countDocuments({ status: 'pending_acceptance', isDeleted: false }),
+        // As the requisitions list counts them: not what stores sent to another officer.
+        PurchaseRequisition.countDocuments({ status: 'pending_acceptance', isDeleted: false, ...notAwaitingAnotherOfficer(user) }),
         PurchaseRequisition.countDocuments({ status: 'accepted', ...noPO, isDeleted: false }),
         PurchaseRequisition.countDocuments({ status: 'sourcing', ...noPO, isDeleted: false }),
         PurchaseRequisition.countDocuments({

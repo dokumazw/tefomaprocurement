@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 
 import { PurchaseRequisition } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
+import { refuseIfAssignedElsewhere } from '../../lib/officerAssignment.js';
 
 const updateRequisitionStatus = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -36,6 +37,9 @@ const updateRequisitionStatus = async (req: Request, res: Response): Promise<any
         message: 'Requisition not found'
       });
     }
+
+    // Accepting by this route is still accepting: not another officer's requisition.
+    if (refuseIfAssignedElsewhere(res, requisition, req.user)) return;
 
     const previousStatus = requisition.status;
     if (!ALLOWED_FROM[newStatus].includes(previousStatus)) {

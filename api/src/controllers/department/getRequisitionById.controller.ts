@@ -12,6 +12,8 @@ const DETAIL_POPULATE = [
   { path: 'hodApprovedBy', select: 'firstName lastName', options: { lean: true } },
   { path: 'storesReviewedBy', select: 'firstName lastName', options: { lean: true } },
   { path: 'processedBy', select: 'firstName lastName', options: { lean: true } },
+  // The officer stores sent it to, when it named one.
+  { path: 'assignedOfficer', select: 'firstName lastName', options: { lean: true } },
   { path: 'rfq', select: 'rfqNumber title submissionDeadline', options: { lean: true } }
 ];
 
