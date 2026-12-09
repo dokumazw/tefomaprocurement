@@ -12,6 +12,13 @@ export const SITE_STATUS = Object.freeze({
 
 export type SiteStatus = (typeof SITE_STATUS)[keyof typeof SITE_STATUS];
 
+/** Most rows one site upload may carry. */
+export const SITE_IMPORT_MAX_ROWS = 1000;
+
+/** What a site upload accepts in its "Has store" column, beside a blank. */
+export const SITE_IMPORT_YES = Object.freeze(['yes', 'y', 'true', '1']);
+export const SITE_IMPORT_NO = Object.freeze(['no', 'n', 'false', '0']);
+
 export const STOCK_TRANSFER_STATUS = Object.freeze({
   DRAFT: 'draft',
   PENDING: 'pending',

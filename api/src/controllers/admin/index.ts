@@ -10,6 +10,7 @@ import createSite from './createSite.controller.js';
 import getSites from './getSites.controller.js';
 import updateSite from './updateSite.controller.js';
 import deleteSite from './deleteSite.controller.js';
+import bulkImportSites from './bulkImportSites.controller.js';
 import getAuditLogs, { getAuditLogStats } from './getAuditLogs.controller.js';
 import resetTransactions from './resetTransactions.controller.js';
 import getEvidencePack from './getEvidencePack.controller.js';
@@ -28,6 +29,7 @@ export default {
   getSites,
   updateSite,
   deleteSite,
+  bulkImportSites,
   getAuditLogs,
   getAuditLogStats,
   resetTransactions,
