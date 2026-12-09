@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Procureline Sales Deck</title>
+<style>
+@font-face { font-family: Inter; font-weight: 400; src: url('fonts/Inter-Regular.ttf'); }
+@font-face { font-family: Inter; font-weight: 500; src: url('fonts/Inter-Medium.ttf'); }
+@font-face { font-family: Inter; font-weight: 600; src: url('fonts/Inter-SemiBold.ttf'); }
+@font-face { font-family: Inter; font-weight: 700; src: url('fonts/Inter-Bold.ttf'); }
+@font-face { font-family: Inter; font-weight: 800; src: url('fonts/Inter-ExtraBold.ttf'); }
+:root { --navy: #071a3b; --blue: #1d6bf3; --blue-2: #5d9bff; --soft: #eef4ff; --line: #c9dbff; --ink: #0f172a; --text: #344054; --muted: #667085; --hair: #e4e9f0; --green: #12a874; }
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: Inter, 'Segoe UI', Arial, sans-serif; color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+b { color: var(--ink); font-weight: 600; }
+
+.slide { width: 1280px; height: 720px; position: relative; overflow: hidden; background: #fff; break-after: page; }
+.slide:last-child { break-after: auto; }
+.kicker { position: absolute; left: 64px; top: 52px; font-size: 11px; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; color: var(--blue); }
+.title { position: absolute; left: 64px; top: 74px; right: 160px; margin: 0; font-size: 31px; line-height: 1.15; font-weight: 800; color: var(--navy); letter-spacing: -.01em; }
+.mark { position: absolute; right: 64px; top: 46px; width: 44px; height: 44px; }
+.mark img { width: 100%; height: 100%; object-fit: contain; }
+.foot { position: absolute; left: 64px; bottom: 26px; font-size: 10px; font-weight: 700; color: var(--navy); }
+.num { position: absolute; right: 64px; bottom: 26px; font-size: 10px; color: var(--muted); }
+
+/* dark slides */
+.dark { color: #fff; background: radial-gradient(90% 90% at 80% 0%, #1b4fa8 0%, rgba(27,79,168,0) 55%),
+  radial-gradient(70% 70% at 0% 100%, #0f3a7a 0%, rgba(15,58,122,0) 60%), linear-gradient(150deg, #0a2149 0%, #061533 60%, #040f26 100%); }
+.logo-card { position: absolute; background: #fff; border-radius: 14px; padding: 10px 16px; }
+.logo-card img { display: block; height: 52px; }
+.dark .eyebrow { position: absolute; font-size: 12px; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; color: #8fb6ff; }
+.dark h1 { position: absolute; margin: 0; font-size: 58px; line-height: 1.04; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.dark h1 span { color: var(--blue-2); }
+.dark .sub { position: absolute; font-size: 17px; line-height: 1.55; color: #c9d6ee; }
+.dark .url { position: absolute; font-size: 13px; font-weight: 600; color: #9fb3d6; }
+
+/* browser frames */
+.frame { position: absolute; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid #dbe1ea; box-shadow: 0 18px 40px rgba(16,24,40,.16); }
+.dark .frame { border-color: rgba(255,255,255,.25); box-shadow: 0 24px 50px rgba(0,0,0,.4); }
+.frame .bar { height: 22px; background: #f1f4f8; display: flex; align-items: center; gap: 5px; padding: 0 10px; border-bottom: 1px solid #e3e8ef; }
+.frame .bar i { width: 7px; height: 7px; border-radius: 50%; background: #d2d9e3; display: block; }
+.frame .bar span { margin-left: 10px; background: #fff; border: 1px solid #e1e6ee; border-radius: 10px; font-size: 9px; color: #64748b; padding: 1px 12px; }
+.frame .pic { position: absolute; top: 22px; left: 0; right: 0; bottom: 0; }
+.frame .pic { overflow: hidden; background: #f8fafc; }
+.frame .pic img { width: 100%; height: auto; display: block; }
+
+/* problem cards */
+.cards4 { position: absolute; left: 64px; right: 64px; top: 160px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.c4 { background: #f6f8fb; border: 1px solid var(--hair); border-radius: 12px; padding: 26px 24px; height: 270px; }
+.c4 .n { font-size: 34px; font-weight: 800; color: var(--blue); letter-spacing: -.02em; }
+.c4 h3 { margin: 18px 0 10px; font-size: 18px; color: var(--navy); font-weight: 700; }
+.c4 p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.band { position: absolute; left: 64px; right: 64px; border-radius: 10px; padding: 18px 24px; font-size: 15px; }
+.band.navy { background: var(--navy); color: #dbe6fb; }
+.band.navy b { color: #fff; }
+.band.soft { background: var(--soft); border: 1px solid var(--line); color: var(--text); }
+
+/* three panels */
+.panels { position: absolute; left: 64px; right: 64px; top: 168px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.panel { border: 1px solid var(--hair); border-radius: 12px; background: #f6f8fb; height: 420px; position: relative; overflow: hidden; }
+.panel .thumb { position: absolute; left: 20px; right: 20px; top: 20px; height: 228px; border-radius: 8px; overflow: hidden; border: 1px solid #dbe1ea; background: #fff; }
+.panel .thumb img { width: 100%; height: auto; display: block; }
+.panel h3 { position: absolute; left: 24px; top: 278px; margin: 0; font-size: 19px; color: var(--navy); font-weight: 700; }
+.panel p { position: absolute; left: 24px; right: 24px; top: 312px; margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+
+/* chevrons */
+.chev { position: absolute; left: 64px; right: 64px; top: 170px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.chev .arrow { height: 86px; background: var(--blue); color: #fff; font-size: 30px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  clip-path: polygon(0 0, 84% 0, 100% 50%, 84% 100%, 0 100%, 16% 50%); }
+.chev > div:first-child .arrow { clip-path: polygon(0 0, 84% 0, 100% 50%, 84% 100%, 0 100%); }
+.chev > div:last-child .arrow { background: #0fa37f; }
+.chev h3 { margin: 22px 0 8px; font-size: 18px; color: var(--navy); font-weight: 700; }
+.chev p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); padding-right: 14px; }
+
+/* feature slides: bullets left, screenshot right */
+.points { position: absolute; left: 64px; top: 168px; width: 410px; }
+.pt { position: relative; padding-left: 30px; margin-bottom: 30px; }
+.pt::before { content: ''; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #dff5ec; }
+.pt h4 { margin: 0 0 5px; font-size: 16.5px; color: var(--navy); font-weight: 700; }
+.pt p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.side { left: 512px; right: 64px; top: 150px; bottom: 70px; }
+
+/* step pills */
+.pills { position: absolute; left: 64px; right: 64px; top: 140px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.pills div { background: var(--soft); border: 1px solid var(--line); border-radius: 20px; text-align: center; padding: 8px 6px; font-size: 13px; font-weight: 600; color: var(--blue); }
+.pills div.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.points.low { top: 214px; }
+.side.low { top: 200px; }
+
+/* security grid */
+.grid6 { position: absolute; left: 64px; right: 64px; top: 160px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.g6 { border: 1px solid var(--hair); border-radius: 12px; background: #f6f8fb; padding: 22px 24px; height: 200px; }
+.g6 .dot { width: 30px; height: 30px; border-radius: 50%; background: var(--soft); border: 1px solid var(--line); color: var(--blue); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.g6 h3 { margin: 22px 0 8px; font-size: 17px; color: var(--navy); font-weight: 700; }
+.g6 p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+
+/* getting started */
+.steps3 { position: absolute; left: 64px; right: 64px; top: 165px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.s3 { border: 1px solid var(--hair); border-radius: 12px; background: #f6f8fb; padding: 28px 28px; height: 300px; }
+.s3 .dot { width: 44px; height: 44px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.s3 h3 { margin: 30px 0 10px; font-size: 21px; color: var(--navy); font-weight: 700; }
+.s3 p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+
+.cta { position: absolute; background: var(--blue); color: #fff; font-size: 17px; font-weight: 700; border-radius: 30px; padding: 14px 40px; }
+</style>
+</head>
+<body>
+
+<!-- 1 Cover -->
+<section class="slide dark">
+  <div class="logo-card" style="left:64px; top:56px"><img src="img/logo.png" alt="Procureline"></div>
+  <div class="eyebrow" style="left:64px; top:236px">Procurement management</div>
+  <h1 style="left:64px; top:266px">Buy right.<br><span>Pay right.</span></h1>
+  <div class="sub" style="left:64px; top:418px; width:470px">Requisitions, quotations, orders, receiving and payment in one system, with your approval rules built in.</div>
+  <div class="url" style="left:64px; bottom:48px">procureline.co.zw</div>
+  <div class="frame" style="left:600px; top:120px; width:640px; height:400px"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw</span></div><div class="pic"><img src="img/full/dashboard-procurement.jpg" alt=""></div></div>
+  <div class="frame" style="left:780px; top:300px; width:560px; height:360px"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/rfqs</span></div><div class="pic"><img src="img/full/rfq-detail.jpg" alt=""></div></div>
+</section>
+
+<!-- 2 Problem -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2 class="title">Paper, email and WhatsApp cost you on every purchase</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="cards4">
+    <div class="c4"><div class="n">01</div><h3>Quotes nobody can check</h3><p>Three quotes become one, and nobody can show why the winner won.</p></div>
+    <div class="c4"><div class="n">02</div><h3>Approvals by message</h3><p>Orders go out before the right person has signed, or without anyone signing at all.</p></div>
+    <div class="c4"><div class="n">03</div><h3>Paying for what never came</h3><p>Invoices are paid without anyone checking what was actually delivered.</p></div>
+    <div class="c4"><div class="n">04</div><h3>Suppliers nobody vetted</h3><p>Tax clearance has expired, and bank details were changed by an email.</p></div>
+  </div>
+  <div class="band navy" style="top:468px"><b>Procureline fixes all four</b> with one system every department uses from day one.</div>
+  <div class="foot">Procureline</div><div class="num">2</div>
+</section>
+
+<!-- 3 Meet -->
+<section class="slide">
+  <div class="kicker">Meet Procureline</div>
+  <h2 class="title">One system, every role, its own address</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="panels">
+    <div class="panel"><div class="thumb"><img src="img/full/dashboard-procurement.jpg" alt=""></div><h3>Staff portal</h3><p>Requesters, approvers, stores, procurement and finance each see their own work, and what is waiting for them.</p></div>
+    <div class="panel"><div class="thumb"><img src="img/full/supplier-dashboard.jpg" alt=""></div><h3>Supplier portal</h3><p>Suppliers register, upload their documents, quote, acknowledge orders and invoice online.</p></div>
+    <div class="panel"><div class="thumb"><img src="img/full/sign-in.jpg" alt=""></div><h3>Your own address</h3><p>Each organisation signs in at its own address, with its own data and its own approval rules.</p></div>
+  </div>
+  <div class="foot">Procureline</div><div class="num">3</div>
+</section>
+
+<!-- 4 How it works -->
+<section class="slide">
+  <div class="kicker">How it works</div>
+  <h2 class="title">From request to payment, in one flow</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="chev">
+    <div><div class="arrow">1</div><h3>Request</h3><p>Staff raise it. Their head approves it against the budget.</p></div>
+    <div><div class="arrow">2</div><h3>Source</h3><p>Stores checks the shelf. Procurement invites sealed quotes.</p></div>
+    <div><div class="arrow">3</div><h3>Award</h3><p>The best quote is selected with a reason, then authorised.</p></div>
+    <div><div class="arrow">4</div><h3>Order</h3><p>Approved by Procurement, Finance and, above your limit, the COO.</p></div>
+    <div><div class="arrow">5</div><h3>Receive and pay</h3><p>Goods counted on a GRV. Invoices matched before payment.</p></div>
+  </div>
+  <div class="band soft" style="top:470px"><b>Every payment can be traced back.</b> From the payment to the invoice, the goods received, the order, the award and the request that started it.</div>
+  <div class="foot">Procureline</div><div class="num">4</div>
+</section>
+
+<!-- 5 Requisitions -->
+<section class="slide">
+  <div class="kicker">Requisitions</div>
+  <h2 class="title">Requests that reach the right desk</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="points">
+    <div class="pt"><h4>Raised in three steps</h4><p>Items from your catalogue, with photos and part numbers for spares.</p></div>
+    <div class="pt"><h4>Checked against the budget</h4><p>Going over needs a written reason, and Finance is told.</p></div>
+    <div class="pt"><h4>Stores checks the shelf first</h4><p>What is in stock is issued. Only the shortfall is bought.</p></div>
+    <div class="pt"><h4>Tracked to the door</h4><p>Every request shows where it is, and who has it.</p></div>
+  </div>
+  <div class="frame side"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/requisitions</span></div><div class="pic"><img src="img/full/requisition-detail.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">5</div>
+</section>
+
+<!-- 6 Sourcing -->
+<section class="slide">
+  <div class="kicker">Sourcing</div>
+  <h2 class="title">Three quotes, compared fairly</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="points">
+    <div class="pt"><h4>Sealed until the deadline</h4><p>Nobody can see a bid before the RFQ closes.</p></div>
+    <div class="pt"><h4>Ranked out of 100</h4><p>Price, delivery, past performance and completeness, with the trade-off explained.</p></div>
+    <div class="pt"><h4>A reason for every award</h4><p>The buyer selects. The Head of Procurement authorises.</p></div>
+    <div class="pt"><h4>Fewer than three needs a waiver</h4><p>With a reason from a fixed list, approved by a manager.</p></div>
+  </div>
+  <div class="frame side"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/rfqs</span></div><div class="pic"><img src="img/full/rfq-detail.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">6</div>
+</section>
+
+<!-- 7 Approvals -->
+<section class="slide">
+  <div class="kicker">Approvals</div>
+  <h2 class="title">The right sign-off, every time</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="pills"><div>1&nbsp; Select</div><div>2&nbsp; Authorise</div><div>3&nbsp; Head of Procurement</div><div>4&nbsp; Finance</div><div class="on">5&nbsp; COO</div><div>6&nbsp; Sent</div></div>
+  <div class="points low">
+    <div class="pt"><h4>Your delegation of authority</h4><p>The COO limit and approval chain are set for each organisation.</p></div>
+    <div class="pt"><h4>Two people for every award</h4><p>Nobody can select and authorise the same quotation.</p></div>
+    <div class="pt"><h4>Sent the moment it is approved</h4><p>The last approval emails the order to the supplier.</p></div>
+    <div class="pt"><h4>A queue for every approver</h4><p>What is waiting, its value, and how long it has waited.</p></div>
+  </div>
+  <div class="frame side low"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/purchase-orders</span></div><div class="pic"><img src="img/full/po-detail.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">7</div>
+</section>
+
+<!-- 8 Receiving -->
+<section class="slide">
+  <div class="kicker">Receiving</div>
+  <h2 class="title">Pay only for what arrived</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="points">
+    <div class="pt"><h4>Counted, not copied</h4><p>Stores records what physically arrived, against the order.</p></div>
+    <div class="pt"><h4>Who delivered, who received</h4><p>Driver, vehicle, witnesses and inspector on every GRV.</p></div>
+    <div class="pt"><h4>Faulty goods stay owed</h4><p>Rejected items never reach stock, or the invoice.</p></div>
+    <div class="pt"><h4>Stock that adds up</h4><p>Every issue, receipt and transfer is a recorded movement.</p></div>
+  </div>
+  <div class="frame side"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/deliveries</span></div><div class="pic"><img src="img/full/grv-detail.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">8</div>
+</section>
+
+<!-- 9 Paying -->
+<section class="slide">
+  <div class="kicker">Invoices and payment</div>
+  <h2 class="title">A three-way match before every payment</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="points">
+    <div class="pt"><h4>Order, goods and invoice agree</h4><p>Within 2%, or Finance must give a reason to approve.</p></div>
+    <div class="pt"><h4>Suppliers invoice online</h4><p>The lines come from what Stores received, not what was ordered.</p></div>
+    <div class="pt"><h4>No GRV, no payment</h4><p>An invoice for goods not received cannot be approved.</p></div>
+    <div class="pt"><h4>Budgets that stay current</h4><p>Committed and spent, per department, as it happens.</p></div>
+  </div>
+  <div class="frame side"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/invoices</span></div><div class="pic"><img src="img/full/invoice-detail.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">9</div>
+</section>
+
+<!-- 10 Suppliers -->
+<section class="slide">
+  <div class="kicker">Supplier management</div>
+  <h2 class="title">Suppliers you can trust</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="points">
+    <div class="pt"><h4>Know Your Supplier</h4><p>Registration, tax clearance, NSSA, insurance and more, verified and dated.</p></div>
+    <div class="pt"><h4>Two people to activate</h4><p>Procurement submits. The Head of Procurement or the COO approves.</p></div>
+    <div class="pt"><h4>An expired document stops awards</h4><p>On its own, whether anyone noticed or not.</p></div>
+    <div class="pt"><h4>Bank changes need a call-back</h4><p>And a second person, before any payment moves.</p></div>
+  </div>
+  <div class="frame side"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/suppliers</span></div><div class="pic"><img src="img/full/supplier-kys-review.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">10</div>
+</section>
+
+<!-- 11 Supplier portal -->
+<section class="slide">
+  <div class="kicker">Supplier portal</div>
+  <h2 class="title">Suppliers serve themselves</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="points">
+    <div class="pt"><h4>Register online</h4><p>Company, address, banking and categories, in five short steps.</p></div>
+    <div class="pt"><h4>Quote from anywhere</h4><p>Invitations by email. Prices, brands and terms online.</p></div>
+    <div class="pt"><h4>Orders and deliveries</h4><p>Acknowledge orders, and see what was received on every GRV.</p></div>
+    <div class="pt"><h4>Invoices and payments</h4><p>Submit invoices and follow each one to paid.</p></div>
+  </div>
+  <div class="frame side"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/my-rfqs</span></div><div class="pic"><img src="img/full/supplier-rfqs.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">11</div>
+</section>
+
+<!-- 12 Stores -->
+<section class="slide">
+  <div class="kicker">Stores and inventory</div>
+  <h2 class="title">Stock you can count on</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="points">
+    <div class="pt"><h4>Live stock at every site</h4><p>In stock, low and out of stock, against each item's reorder level.</p></div>
+    <div class="pt"><h4>Low-stock alerts</h4><p>Stores is told every hour what has fallen below its level.</p></div>
+    <div class="pt"><h4>Transfers between sites</h4><p>Approved, shipped and received, so nothing goes missing in transit.</p></div>
+    <div class="pt"><h4>Restock in one click</h4><p>The request goes to the head of Stores, then straight to Procurement.</p></div>
+  </div>
+  <div class="frame side"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/inventory</span></div><div class="pic"><img src="img/full/inventory.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">12</div>
+</section>
+
+<!-- 13 Reports -->
+<section class="slide">
+  <div class="kicker">Reports</div>
+  <h2 class="title">Answers in seconds, not days</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="points">
+    <div class="pt"><h4>A dashboard for every role</h4><p>What is waiting for you, the moment you sign in.</p></div>
+    <div class="pt"><h4>Daily, weekly and monthly reports</h4><p>Emailed each morning with the PDF attached: spend, savings, delays, deliveries and payments.</p></div>
+    <div class="pt"><h4>Spend where it went</h4><p>By department, category, site, vehicle or machine, and supplier.</p></div>
+    <div class="pt"><h4>PDF and Excel in one click</h4><p>Plus an evidence pack for your auditors.</p></div>
+  </div>
+  <div class="frame side"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/reports</span></div><div class="pic"><img src="img/full/periodic-reports.jpg" alt=""></div></div>
+  <div class="foot">Procureline</div><div class="num">13</div>
+</section>
+
+<!-- 14 Security -->
+<section class="slide">
+  <div class="kicker">Security and control</div>
+  <h2 class="title">Built to protect your money and your suppliers' details</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="grid6">
+    <div class="g6"><div class="dot">1</div><h3>Two-step sign-in</h3><p>A password, then a six-digit code sent by email.</p></div>
+    <div class="g6"><div class="dot">2</div><h3>Roles</h3><p>People see and do only what their job needs. Everything else is hidden.</p></div>
+    <div class="g6"><div class="dot">3</div><h3>Two-person rules</h3><p>Awards, supplier activation and bank changes always need two people.</p></div>
+    <div class="g6"><div class="dot">4</div><h3>Audit log</h3><p>Who did what, and when, for every record. It cannot be edited.</p></div>
+    <div class="g6"><div class="dot">5</div><h3>Separate organisations</h3><p>Each has its own address and its own database. One cannot see another.</p></div>
+    <div class="g6"><div class="dot">6</div><h3>Your rules</h3><p>Approval limits, the approval chain and supplier document rules, set per organisation.</p></div>
+  </div>
+  <div class="foot">Procureline</div><div class="num">14</div>
+</section>
+
+<!-- 15 Getting started -->
+<section class="slide">
+  <div class="kicker">Getting started</div>
+  <h2 class="title">Live in weeks, not months</h2>
+  <div class="mark"><img src="img/logo-icon.png" alt=""></div>
+  <div class="steps3">
+    <div class="s3"><div class="dot">1</div><h3>Set up</h3><p>Your sites, departments, people and approval limits. Import your suppliers and opening stock from a spreadsheet.</p></div>
+    <div class="s3"><div class="dot">2</div><h3>Pilot</h3><p>Three weeks of real purchases in one or two departments, with the old process kept as a fallback.</p></div>
+    <div class="s3"><div class="dot">3</div><h3>Go live</h3><p>Department by department, each after one rehearsal purchase from request to payment.</p></div>
+  </div>
+  <div class="band soft" style="top:498px"><b>Everything you need comes with it.</b> A launch checklist, and a user manual written for every role and for your suppliers.</div>
+  <div class="foot">Procureline</div><div class="num">15</div>
+</section>
+
+<!-- 16 Close -->
+<section class="slide dark">
+  <div class="logo-card" style="left:64px; top:56px"><img src="img/logo.png" alt="Procureline"></div>
+  <h1 style="left:64px; top:250px; font-size:46px">Ready to see it with<br>your own purchases?</h1>
+  <div class="sub" style="left:64px; top:378px; width:470px">Ask us for a live demo with your own departments, suppliers and approval limits.</div>
+  <div class="cta" style="left:64px; top:476px">procureline.co.zw</div>
+  <div class="frame" style="left:640px; top:110px; width:600px; height:380px"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw</span></div><div class="pic"><img src="img/full/supplier-rfqs.jpg" alt=""></div></div>
+  <div class="frame" style="left:760px; top:300px; width:540px; height:360px"><div class="bar"><i></i><i></i><i></i><span>yourcompany.procureline.co.zw/app/approvals</span></div><div class="pic"><img src="img/full/approvals-coo.jpg" alt=""></div></div>
+</section>
+
+</body>
+</html>

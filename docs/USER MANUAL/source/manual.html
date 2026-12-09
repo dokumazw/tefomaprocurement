@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Procureline User Manual</title>
+<style>
+@font-face { font-family: Inter; font-weight: 400; src: url('fonts/Inter-Regular.ttf'); }
+@font-face { font-family: Inter; font-weight: 500; src: url('fonts/Inter-Medium.ttf'); }
+@font-face { font-family: Inter; font-weight: 600; src: url('fonts/Inter-SemiBold.ttf'); }
+@font-face { font-family: Inter; font-weight: 700; src: url('fonts/Inter-Bold.ttf'); }
+@font-face { font-family: Inter; font-weight: 800; src: url('fonts/Inter-ExtraBold.ttf'); }
+
+:root {
+  --navy: #071a3b; --navy-2: #0c2a5c; --blue: #1d6bf3; --blue-soft: #eef4ff; --blue-line: #c9dbff;
+  --ink: #111827; --text: #2b3443; --muted: #667085; --hair: #e3e8ef; --chip: #eef1f5;
+  --green: #0f6b46; --green-bg: #e9f7f0; --green-line: #bfe6d1;
+  --amber: #8a5a00; --amber-bg: #fff6df; --amber-line: #f4dc9b;
+}
+@page { size: A4; margin: 17mm 18mm 20mm 18mm; }
+@page cover { margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: Inter, 'Segoe UI', Arial, sans-serif; font-size: 9.3pt; line-height: 1.5; color: var(--text); background: #fff;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+p { margin: 0 0 7pt; }
+b, strong { color: var(--ink); font-weight: 600; }
+a { color: inherit; text-decoration: none; }
+
+/* ── cover and back cover ── */
+.cover { page: cover; width: 210mm; height: 297mm; position: relative; overflow: hidden; color: #fff;
+  background: radial-gradient(120% 80% at 85% 10%, #1b4fa8 0%, rgba(27,79,168,0) 55%),
+              radial-gradient(90% 60% at 0% 100%, #0f3a7a 0%, rgba(15,58,122,0) 60%),
+              linear-gradient(160deg, #0a2149 0%, #061533 60%, #040f26 100%);
+  break-after: page; }
+.cover .logo-card { position: absolute; left: 16mm; top: 15mm; background: #fff; border-radius: 4mm; padding: 3.2mm 5mm; }
+.cover .logo-card img { height: 15mm; display: block; }
+.cover .kicker { position: absolute; left: 16mm; top: 64mm; font-size: 7.6pt; letter-spacing: .28em; font-weight: 700; color: #8fb6ff; text-transform: uppercase; }
+.cover h1 { position: absolute; left: 16mm; top: 72mm; margin: 0; font-size: 34pt; line-height: 1.06; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.cover h1 span { color: #5d9bff; }
+.cover .sub { position: absolute; left: 16mm; top: 112mm; width: 120mm; font-size: 10.5pt; line-height: 1.55; color: #c9d6ee; }
+.cover .stage { position: absolute; left: 16mm; right: -30mm; top: 150mm; height: 115mm; }
+.frame { background: #fff; border-radius: 2.6mm; overflow: hidden; box-shadow: 0 6mm 14mm rgba(0,0,0,.35); border: .3mm solid rgba(255,255,255,.25); }
+.frame .bar { height: 5.2mm; background: #f1f4f8; display: flex; align-items: center; gap: 1.2mm; padding: 0 2.4mm; border-bottom: .2mm solid #e3e8ef; }
+.frame .bar i { width: 1.6mm; height: 1.6mm; border-radius: 50%; background: #d2d9e3; display: block; }
+.frame .bar .url { margin-left: 3mm; background: #fff; border: .2mm solid #e1e6ee; border-radius: 3mm; font-size: 5.6pt; color: #64748b; padding: .3mm 3mm; }
+.frame img { display: block; width: 100%; }
+.cover .f1 { position: absolute; left: 0; top: 0; width: 140mm; }
+.cover .f2 { position: absolute; left: 62mm; top: 34mm; width: 128mm; }
+.cover .foot { position: absolute; left: 16mm; right: 16mm; bottom: 12mm; display: flex; justify-content: space-between; font-size: 7.6pt; color: #9fb3d6; }
+.back { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; break-after: auto; }
+.back .logo-card { position: static; padding: 6mm 9mm; border-radius: 5mm; }
+.back .logo-card img { height: 30mm; }
+.back .tag { margin-top: 10mm; font-size: 12pt; color: #dbe6fb; font-weight: 500; }
+.back .url { margin-top: 3mm; font-size: 12pt; font-weight: 700; color: #fff; letter-spacing: .02em; }
+.back .chips { margin-top: 9mm; display: flex; gap: 3mm; }
+.back .chips span { border: .3mm solid rgba(255,255,255,.35); border-radius: 5mm; padding: 1.4mm 4.5mm; font-size: 8pt; color: #dbe6fb; }
+
+/* ── contents ── */
+.contents { break-after: page; }
+.eyebrow { font-size: 7pt; letter-spacing: .22em; font-weight: 700; color: var(--blue); text-transform: uppercase; }
+.contents h1 { margin: 1mm 0 2mm; font-size: 20pt; color: var(--navy); font-weight: 800; letter-spacing: -.01em; }
+.contents .intro { color: var(--muted); max-width: 150mm; margin-bottom: 2mm; }
+.toc-group { margin: 3.6mm 0 .6mm; font-size: 6.6pt; letter-spacing: .2em; font-weight: 700; color: var(--blue); text-transform: uppercase; }
+.toc-row { display: flex; align-items: baseline; gap: 3mm; padding: 1.05mm 0; border-bottom: .2mm solid var(--hair); line-height: 1.35; }
+.toc-row .n { width: 7mm; font-weight: 700; color: var(--blue); font-size: 9pt; }
+.toc-row a { font-weight: 700; color: var(--ink); font-size: 9.2pt; white-space: nowrap; }
+.toc-row .d { flex: 1; color: var(--muted); font-size: 7.6pt; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.toc-row .pg { width: 8mm; text-align: right; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ── chapters ── */
+.chapter { break-before: page; }
+.ch-head { display: flex; align-items: flex-end; gap: 4mm; padding-bottom: 2.6mm; border-bottom: .5mm solid var(--navy); margin-bottom: 4.5mm; }
+.ch-num { font-size: 30pt; line-height: .9; font-weight: 800; color: var(--blue); letter-spacing: -.02em; }
+.ch-head .eyebrow { font-size: 6.4pt; margin-bottom: .6mm; }
+.ch-head h1 { margin: 0; font-size: 18.5pt; line-height: 1.1; font-weight: 800; color: var(--navy); letter-spacing: -.01em; }
+.lead { font-size: 9.8pt; color: #344054; }
+h2 { font-size: 11.6pt; color: var(--navy); margin: 6mm 0 2mm; font-weight: 700; break-after: avoid; }
+h3 { font-size: 9.8pt; color: var(--ink); margin: 4mm 0 1.5mm; font-weight: 700; break-after: avoid; }
+.keep { break-inside: avoid; }
+
+.ui { display: inline-block; background: var(--chip); border: .2mm solid #d9dee6; border-radius: 1.1mm; padding: 0 1.5mm; font-size: 8.1pt; font-weight: 600; color: #1f2937; line-height: 1.45; white-space: nowrap; }
+.path { font-weight: 600; color: var(--ink); }
+
+ol.steps { list-style: none; counter-reset: s; margin: 2mm 0 3mm; padding: 0; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 8mm; margin: 0 0 1.9mm; break-inside: avoid; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 4.8mm; height: 4.8mm; border-radius: 50%;
+  background: var(--blue); color: #fff; font-size: 7.2pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+ul.dots { margin: 1.5mm 0 3mm; padding-left: 5mm; }
+ul.dots li { margin-bottom: 1.2mm; }
+ul.dots li::marker { color: var(--blue); }
+
+figure.shot { margin: 3mm 0 4.5mm; break-inside: avoid; }
+figure.shot img { display: block; width: 80%; border-radius: 1.8mm; border: .25mm solid #dbe1ea; box-shadow: 0 .8mm 2.5mm rgba(16,24,40,.08); }
+figure.shot.full img { width: 100%; }
+figure.shot.narrow img { width: 62%; }
+figure.shot figcaption { margin-top: 1.6mm; font-size: 7.3pt; color: var(--muted); }
+figure.shot figcaption b { color: var(--ink); font-weight: 600; }
+
+.note { border-radius: 1.8mm; padding: 2.6mm 3.6mm; margin: 3mm 0 4mm; break-inside: avoid; border: .25mm solid; }
+.note .lbl { font-size: 6.4pt; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; margin-bottom: .8mm; }
+.note p:last-child { margin-bottom: 0; }
+.note.tip { background: var(--green-bg); border-color: var(--green-line); }
+.note.tip .lbl { color: var(--green); }
+.note.imp { background: var(--amber-bg); border-color: var(--amber-line); }
+.note.imp .lbl { color: var(--amber); }
+.note.info { background: var(--blue-soft); border-color: var(--blue-line); }
+.note.info .lbl { color: var(--blue); }
+
+table.kv { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.4pt; break-inside: auto; }
+table.kv th { text-align: left; font-size: 6.4pt; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 1.4mm 2mm 1.4mm 0; border-bottom: .4mm solid var(--navy); }
+table.kv td { padding: 1.7mm 2mm 1.7mm 0; border-bottom: .2mm solid var(--hair); vertical-align: top; }
+table.kv td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; width: 1%; padding-right: 5mm; }
+table.kv tr { break-inside: avoid; }
+table.kv.wide td:first-child { white-space: normal; width: 28%; }
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6mm; margin: 2.5mm 0 4mm; }
+.card { border: .25mm solid var(--hair); border-radius: 2mm; padding: 2.8mm 3mm; break-inside: avoid; }
+.card .eyebrow { font-size: 5.8pt; margin-bottom: .6mm; }
+.card b { display: block; font-size: 9pt; margin-bottom: .6mm; }
+.card p { font-size: 7.9pt; color: var(--muted); margin: 0; line-height: 1.45; }
+
+.flow { display: flex; margin: 3mm 0 4mm; border: .25mm solid var(--hair); border-radius: 2mm; overflow: hidden; break-inside: avoid; }
+.flow div { flex: 1; text-align: center; padding: 2.2mm 1.5mm; background: #f7f9fc; border-right: .25mm solid var(--hair); position: relative; }
+.flow div:last-child { border-right: 0; }
+.flow b { display: block; font-size: 8.4pt; color: var(--navy); }
+.flow span { font-size: 7pt; color: var(--muted); }
+.flow.num div b::before { content: attr(data-n) '  '; color: var(--blue); }
+
+.qa { break-inside: avoid; border-bottom: .2mm solid var(--hair); padding: 2.2mm 0; }
+.qa b { display: block; margin-bottom: .6mm; }
+.qa p { margin: 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ COVER ═══════════ -->
+<section class="cover">
+  <div class="logo-card"><img src="img/logo.png" alt="Procureline"></div>
+  <div class="kicker">User manual · Version 1.0</div>
+  <h1>Every purchase,<br><span>done right.</span></h1>
+  <div class="sub">A clear, step-by-step guide to Procureline for staff, department heads, stores, procurement, finance, administrators and suppliers.</div>
+  <div class="stage">
+    <div class="frame f1"><div class="bar"><i></i><i></i><i></i><span class="url">yourcompany.procureline.co.zw</span></div><img src="img/dashboard-procurement.jpg" alt=""></div>
+    <div class="frame f2"><div class="bar"><i></i><i></i><i></i><span class="url">yourcompany.procureline.co.zw/app/rfqs</span></div><img src="img/rfq-detail.jpg" alt=""></div>
+  </div>
+  <div class="foot"><span>Procureline User Manual</span><span>November 2026</span><span>procureline.co.zw</span></div>
+</section>
+
+<!-- ═══════════ CONTENTS ═══════════ -->
+<section class="contents">
+  <div class="eyebrow">Procureline user manual</div>
+  <h1>Contents</h1>
+  <p class="intro">Each chapter is written for the people who use that part of Procureline. Read chapters 1 to 3 first, then go to the part that fits your job.</p>
+
+  <div class="toc-group">Getting started</div>
+  <div class="toc-row" data-ch="01"><span class="n">01</span><a href="#ch01">Welcome to Procureline</a><span class="d">What it does · Who does what · The two-person rules</span><span class="pg">2</span></div>
+  <div class="toc-row" data-ch="02"><span class="n">02</span><a href="#ch02">Signing in</a><span class="d">Your organisation's address · The emailed code · Forgot your password?</span><span class="pg">4</span></div>
+  <div class="toc-row" data-ch="03"><span class="n">03</span><a href="#ch03">Finding your way around</a><span class="d">The parts of the screen · Your menu · Lists, filters and badges</span><span class="pg">5</span></div>
+
+  <div class="toc-group">For staff and department heads</div>
+  <div class="toc-row" data-ch="04"><span class="n">04</span><a href="#ch04">Raising a requisition</a><span class="d">Raise it · Track it · Statuses · Cancel</span><span class="pg">7</span></div>
+  <div class="toc-row" data-ch="05"><span class="n">05</span><a href="#ch05">Approving your team's requisitions</a><span class="d">Approve or reject · Over budget · Your own requests</span><span class="pg">10</span></div>
+  <div class="toc-row" data-ch="06"><span class="n">06</span><a href="#ch06">Collecting goods from stores</a><span class="d">Request from stores · Ready to collect · Hand-over</span><span class="pg">11</span></div>
+
+  <div class="toc-group">For stores</div>
+  <div class="toc-row" data-ch="07"><span class="n">07</span><a href="#ch07">Stock review</a><span class="d">Issue what you have · Forward the rest</span><span class="pg">12</span></div>
+  <div class="toc-row" data-ch="08"><span class="n">08</span><a href="#ch08">Receiving goods</a><span class="d">The GRV · Rejected goods · Short deliveries</span><span class="pg">13</span></div>
+  <div class="toc-row" data-ch="09"><span class="n">09</span><a href="#ch09">Inventory, transfers and restock</a><span class="d">Stock levels · Reorder levels · Transfers · Restock</span><span class="pg">15</span></div>
+
+  <div class="toc-group">For procurement</div>
+  <div class="toc-row" data-ch="10"><span class="n">10</span><a href="#ch10">From requisition to RFQ</a><span class="d">Accept · Create and publish an RFQ · Sealed bids</span><span class="pg">16</span></div>
+  <div class="toc-row" data-ch="11"><span class="n">11</span><a href="#ch11">Quotations and awards</a><span class="d">Compare · Waivers · Select the winner · Split awards</span><span class="pg">18</span></div>
+  <div class="toc-row" data-ch="12"><span class="n">12</span><a href="#ch12">Purchase orders</a><span class="d">Raise the order · Approvals · Statuses · Cancel</span><span class="pg">20</span></div>
+  <div class="toc-row" data-ch="13"><span class="n">13</span><a href="#ch13">Suppliers and KYS</a><span class="d">Add · Documents · Tiers · Activation · Suspend</span><span class="pg">22</span></div>
+  <div class="toc-row" data-ch="14"><span class="n">14</span><a href="#ch14">Evaluations and bank changes</a><span class="d">Score a supplier · The call-back rule</span><span class="pg">24</span></div>
+
+  <div class="toc-group">For approvers</div>
+  <div class="toc-row" data-ch="15"><span class="n">15</span><a href="#ch15">For the Head of Procurement</a><span class="d">Authorise awards · Approve orders · Waivers · Activations</span><span class="pg">25</span></div>
+  <div class="toc-row" data-ch="16"><span class="n">16</span><a href="#ch16">For Finance</a><span class="d">Approve orders · Three-way match · Payments · Budgets</span><span class="pg">27</span></div>
+  <div class="toc-row" data-ch="17"><span class="n">17</span><a href="#ch17">For the COO</a><span class="d">Orders above the limit · Waivers · Activations</span><span class="pg">30</span></div>
+
+  <div class="toc-group">For administrators</div>
+  <div class="toc-row" data-ch="18"><span class="n">18</span><a href="#ch18">Setting up your organisation</a><span class="d">Sites · Departments · Users · Settings</span><span class="pg">31</span></div>
+  <div class="toc-row" data-ch="19"><span class="n">19</span><a href="#ch19">Reports and the audit log</a><span class="d">Reports · Daily, weekly and monthly reports · Audit log</span><span class="pg">33</span></div>
+
+  <div class="toc-group">For suppliers</div>
+  <div class="toc-row" data-ch="20"><span class="n">20</span><a href="#ch20">The supplier portal</a><span class="d">Register · Documents · Quote · Orders · Invoices</span><span class="pg">35</span></div>
+
+  <div class="toc-group">Help</div>
+  <div class="toc-row" data-ch="21"><span class="n">21</span><a href="#ch21">Quick answers</a><span class="d">The questions people ask most</span><span class="pg">38</span></div>
+</section>
+
+<!-- ═══════════ 01 ═══════════ -->
+<section class="chapter" id="ch01">
+  <div class="ch-head"><div class="ch-num">01</div><div><div class="eyebrow">Getting started</div><h1>Welcome to Procureline</h1></div></div>
+  <p class="lead">Procureline is one system for everything your organisation buys: who asked for it, who approved it, which suppliers quoted, why the winner won, what arrived and what was paid. Every step leaves a record, so any payment can be traced back to the request that started it.</p>
+
+  <h2>What Procureline does</h2>
+  <div class="cards">
+    <div class="card"><div class="eyebrow">Request</div><b>Requisitions</b><p>Staff ask for what they need. Their department head approves it against the budget.</p></div>
+    <div class="card"><div class="eyebrow">Stores</div><b>Stock first</b><p>Stores issues what is already on the shelf. Only the shortfall goes on to be bought.</p></div>
+    <div class="card"><div class="eyebrow">Source</div><b>Quotations</b><p>Invited suppliers quote online. Bids stay sealed until the deadline, then are ranked.</p></div>
+    <div class="card"><div class="eyebrow">Order</div><b>Purchase orders</b><p>Approved by the Head of Procurement, Finance and, above your limit, the COO.</p></div>
+    <div class="card"><div class="eyebrow">Receive</div><b>Goods received</b><p>Stores counts what arrived on a GRV. Faulty goods are rejected and stay owed.</p></div>
+    <div class="card"><div class="eyebrow">Pay</div><b>Invoices and payment</b><p>Finance pays only when the order, the GRV and the invoice agree.</p></div>
+  </div>
+
+  <h2>Who does what</h2>
+  <p>Every person who signs in has one role. The role decides which menus they see and which buttons they get. No single person can complete a purchase alone.</p>
+  <table class="kv">
+    <thead><tr><th>Role</th><th>What they do in Procureline</th></tr></thead>
+    <tbody>
+      <tr><td>End user</td><td>Raises requisitions for their department and follows them to delivery.</td></tr>
+      <tr><td>Department head</td><td>Approves or rejects the team's requisitions. A deputy can act when the head is away.</td></tr>
+      <tr><td>Stores officer</td><td>Checks stock, issues goods, receives deliveries on a GRV, moves stock between sites and asks for restocks.</td></tr>
+      <tr><td>Procurement officer</td><td>Accepts requisitions, runs RFQs, selects winners with a reason, raises orders and onboards suppliers.</td></tr>
+      <tr><td>Head of Procurement</td><td>Everything a procurement officer does, plus authorising awards, the first approval on every order, waivers and supplier activations.</td></tr>
+      <tr><td>Finance</td><td>Second approval on every order, the three-way match on invoices, payments and department budgets.</td></tr>
+      <tr><td>COO</td><td>Final approval on orders at or above your organisation's limit, waivers and supplier activations.</td></tr>
+      <tr><td>Administrator</td><td>Sets up sites, departments and users, and reads the audit log. Takes no business step.</td></tr>
+      <tr><td>Supplier</td><td>Registers, uploads its documents, quotes, acknowledges orders and submits invoices, all in its own portal.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note info"><div class="lbl">The two-person rules</div>
+    <p>Some decisions always take two different people. An <b>award</b> is selected by one person and authorised by the Head of Procurement. A <b>supplier activation</b> is submitted by one person and approved by the Head of Procurement or the COO. A <b>bank-detail change</b> needs a call-back by one person and approval by another, neither of them the person who asked. The system enforces this: the second button simply does not appear for the first person.</p>
+  </div>
+
+  <h2>A purchase in five phases</h2>
+  <div class="flow num">
+    <div data-n="1"><b>Request</b><span>raise, approve, stock check</span></div>
+    <div data-n="2"><b>Source</b><span>RFQ, sealed quotes, award</span></div>
+    <div data-n="3"><b>Order</b><span>approvals, sent to supplier</span></div>
+    <div data-n="4"><b>Receive</b><span>GRV, reject what is faulty</span></div>
+    <div data-n="5"><b>Pay</b><span>three-way match, payment</span></div>
+  </div>
+  <p>Each step unlocks only when the one before it is complete. Anyone who approves can also reject with a reason, which sends the record back with that reason on file.</p>
+</section>
+
+<!-- ═══════════ 02 ═══════════ -->
+<section class="chapter" id="ch02">
+  <div class="ch-head"><div class="ch-num">02</div><div><div class="eyebrow">Getting started</div><h1>Signing in</h1></div></div>
+  <p class="lead">You sign in at your organisation's own Procureline address with your work email, your password and a six-digit code sent to your email. Suppliers sign in at the same address.</p>
+
+  <h2>Sign in</h2>
+  <ol class="steps">
+    <li>Open your organisation's address, for example <b>yourcompany.procureline.co.zw</b>, in Chrome, Edge, Safari or Firefox. The address decides which organisation you sign in to, so you never choose one.</li>
+    <li>Type your <b>Email Address</b> and <b>Password</b>. Press <span class="ui">SHOW</span> if you want to check what you typed.</li>
+    <li>Press <span class="ui">Continue</span>. The next step says <b>We sent a 6-digit code to</b> your address.</li>
+    <li>Type the code from the email and press <span class="ui">Verify</span>. Your dashboard opens.</li>
+  </ol>
+  <figure class="shot narrow"><img src="img/sign-in.jpg" alt=""><figcaption><b>Figure 2.1</b> · The sign-in page at an organisation's own address. New suppliers register from the link at the bottom.</figcaption></figure>
+
+  <div class="note imp"><div class="lbl">Important</div>
+    <p>A code works for 10 minutes. If it has expired, go back to sign in and a new one is sent. The code goes to the email address on your user record; if that address is wrong, your administrator corrects it.</p>
+  </div>
+
+  <h2>Forgot your password?</h2>
+  <ol class="steps">
+    <li>On the sign-in page press <span class="ui">Forgot password?</span></li>
+    <li>Type your work email. Procureline emails you a link to reset it.</li>
+    <li>Open the link, choose a new password and sign in with it.</li>
+  </ol>
+
+  <h2>Signing out</h2>
+  <p>Press the red <span class="ui">Logout</span> button at the bottom of the menu and confirm. Signing out ends that session on the server too, so a copy of it cannot be used again. Always sign out on a shared computer.</p>
+
+  <div class="note info"><div class="lbl">Good to know</div>
+    <p>Each organisation has its own address and its own data. A session from one organisation's address is refused at another's. If Procureline sends you back to sign in unexpectedly, check that you are at your own organisation's address.</p>
+  </div>
+</section>
+
+<!-- ═══════════ 03 ═══════════ -->
+<section class="chapter" id="ch03">
+  <div class="ch-head"><div class="ch-num">03</div><div><div class="eyebrow">Getting started</div><h1>Finding your way around</h1></div></div>
+  <p class="lead">Every page has the same frame: the menu on the left and your work on the right. Your dashboard opens first and shows what is waiting for you.</p>
+  <figure class="shot full"><img src="img/dashboard-procurement.jpg" alt=""><figcaption><b>Figure 3.1</b> · A procurement officer's dashboard: counts at the top, the requisition pipeline, and what needs attention.</figcaption></figure>
+
+  <h2>The parts of the screen</h2>
+  <table class="kv">
+    <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Menu (left)</td><td>The areas your role uses. A number on a menu item counts what is waiting for you there. The arrow at the top folds the menu away.</td></tr>
+      <tr><td>Your card</td><td>Your name and role, above the menu. Press it to open your profile and change your password.</td></tr>
+      <tr><td>Dashboard tiles</td><td>The counts that matter to your role, such as open RFQs or orders awaiting your approval.</td></tr>
+      <tr><td>Needs attention</td><td>Each line is a queue with its count. Press it to open that list, already filtered.</td></tr>
+      <tr><td>Quick actions</td><td>Shortcuts to the pages you use most.</td></tr>
+      <tr><td>Notifications</td><td>Everything Procureline has told you, newest first. Most notices are also emailed.</td></tr>
+      <tr><td>Logout</td><td>The red button at the bottom of the menu.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Your menu</h2>
+  <p>Each role sees a different menu. Dashboard and Notifications are there for everyone.</p>
+  <table class="kv wide">
+    <thead><tr><th>Role</th><th>Menu</th></tr></thead>
+    <tbody>
+      <tr><td>End user</td><td>My Requisitions</td></tr>
+      <tr><td>Department head</td><td>Approvals, Requisitions (Team and My), Reports</td></tr>
+      <tr><td>Stores officer</td><td>Receiving (PR Stores Review, Deliveries, Store Requisitions), Stock (Inventory, Movements, Transfers, Restock Requests), Reports</td></tr>
+      <tr><td>Procurement officer</td><td>Sourcing (Requisitions, RFQs, Quotations, Purchase Orders), Suppliers (All, Performance, Compliance, Evaluations, Banking Changes), Reports</td></tr>
+      <tr><td>Head of Procurement</td><td>Sign-offs (Authorizations, Approvals), plus everything in Sourcing and Suppliers, Reports</td></tr>
+      <tr><td>Finance</td><td>Approvals, Payables (Invoices, Payments, Purchase Orders), Budgets, Reports</td></tr>
+      <tr><td>COO</td><td>Approvals, Suppliers, Reports</td></tr>
+      <tr><td>Administrator</td><td>Organisation (Staff Team, Departments, Sites), Suppliers (read only), Oversight (Purchase Orders, Reports, Audit Logs)</td></tr>
+      <tr><td>Supplier</td><td>Bidding (My RFQs, Submitted Quotations), Orders (Purchase Orders, Deliveries, Invoices), Account (Company Profile, KYS Documents)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Lists, filters and badges</h2>
+  <ul class="dots">
+    <li>Every list has a <b>search box</b> and filters, such as <span class="ui">Status: All</span>, at the top right.</li>
+    <li>Each row has <span class="ui">View</span> to open the record. Action buttons such as <span class="ui">Approve</span> appear only for the person whose turn it is.</li>
+    <li>Coloured badges show the status at a glance. Amber means waiting, green means done, red means rejected or overdue.</li>
+    <li>Long forms open in a drawer with steps. Closing one with unsaved entries asks whether to save a draft.</li>
+  </ul>
+  <div class="note tip"><div class="lbl">Tip</div><p>If you cannot see a button this manual describes, check the record's status badge. Buttons appear only for the role that takes that step, and only when the record has reached it.</p></div>
+</section>
+
+<!-- ═══════════ 04 ═══════════ -->
+<section class="chapter" id="ch04">
+  <div class="ch-head"><div class="ch-num">04</div><div><div class="eyebrow">For staff</div><h1>Raising a requisition</h1></div></div>
+  <p class="lead">A requisition is the start of every purchase: what you need, how many, and why. You raise it, your department head approves it, and you can follow it all the way to delivery.</p>
+
+  <h2>Raise a requisition</h2>
+  <ol class="steps">
+    <li>Open <span class="path">My Requisitions</span> and press <span class="ui">New Requisition</span>. A drawer opens with three steps: <b>Details</b>, <b>Items</b>, <b>Review &amp; submit</b>.</li>
+    <li><b>Details:</b> give a <b>Title</b>, a description, a work order reference if there is one, and the urgency. Press <span class="ui">Next</span>.</li>
+    <li><b>Items:</b> press <span class="ui">Add Item</span> and search the stores catalogue. Pick an item, or add one that is not in the catalogue. Set the quantity, unit, an estimated unit price if you know it, and a specification. Repeat for each line.</li>
+    <li>For a spare part or a repair, open <b>Equipment details &amp; photos</b> and record the make, model and part number, with photos of the data plate or fault. Suppliers see these with the RFQ.</li>
+    <li><b>Review &amp; submit:</b> check the summary and the estimated total, then press <span class="ui">Submit for Approval</span>, or <span class="ui">Save Draft</span> to finish later.</li>
+  </ol>
+  <figure class="shot"><img src="img/new-requisition.jpg" alt=""><figcaption><b>Figure 4.1</b> · The New Requisition drawer. A draft needs at least a title.</figcaption></figure>
+  <div class="note tip"><div class="lbl">Tip</div><p>Add an estimated price. It lets your department head check the request against the budget straight away.</p></div>
+
+  <h2>Track it</h2>
+  <p><span class="path">My Requisitions</span> lists everything you have raised, newest first, with a status badge that follows the request through approval, sourcing, ordering and delivery.</p>
+  <figure class="shot"><img src="img/requisitions-enduser.jpg" alt=""><figcaption><b>Figure 4.2</b> · My Requisitions, with drafts, requests with the department head, and requests already with Procurement.</figcaption></figure>
+  <p>Open a request with <span class="ui">View</span> for the full picture: the lines with the quantity delivered, the purchase order and which approval it is waiting on, the RFQ, the stores card and an activity timeline of who did what, and when.</p>
+  <figure class="shot full"><img src="img/requisition-detail.jpg" alt=""><figcaption><b>Figure 4.3</b> · A requisition that has been ordered, received and delivered to Stores, with its full activity on the right.</figcaption></figure>
+
+  <h2>What the status means</h2>
+  <table class="kv">
+    <thead><tr><th>Status</th><th>Meaning, and who acts next</th></tr></thead>
+    <tbody>
+      <tr><td>Draft</td><td>Saved, not submitted. You.</td></tr>
+      <tr><td>Pending HOD Approval</td><td>With your department head or their deputy.</td></tr>
+      <tr><td>Stores Review</td><td>Stores is checking what is already in stock.</td></tr>
+      <tr><td>Fulfilled from Stock</td><td>Everything was in stock. Collect it from Stores (chapter 6).</td></tr>
+      <tr><td>Pending Acceptance</td><td>With Procurement, to accept for sourcing.</td></tr>
+      <tr><td>Accepted, Sourcing, Quoted</td><td>Procurement is preparing an RFQ, the RFQ is open, or quotations are being compared.</td></tr>
+      <tr><td>PO with Head of Procurement, Finance or COO</td><td>The purchase order is at that approval.</td></tr>
+      <tr><td>Ordered from supplier</td><td>The supplier has the order. Stores receives the goods.</td></tr>
+      <tr><td>Delivered to Stores</td><td>Received and accepted. Ready to collect (chapter 6).</td></tr>
+      <tr><td>Collected, Completed</td><td>Done.</td></tr>
+      <tr><td>Rejected, Cancelled</td><td>Stopped, with the reason on the record. Raise it again if you still need it.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Cancel a requisition</h2>
+  <p>Open the requisition, press <span class="ui">Cancel requisition</span>, choose a reason (for example <b>No longer required</b> or <b>Duplicate request</b>) and confirm. You can cancel a draft or a request still with your department head. Once Procurement has accepted it, only Procurement can cancel it. Cancelling cannot be undone.</p>
+</section>
+
+<!-- ═══════════ 05 ═══════════ -->
+<section class="chapter" id="ch05">
+  <div class="ch-head"><div class="ch-num">05</div><div><div class="eyebrow">For department heads</div><h1>Approving your team's requisitions</h1></div></div>
+  <p class="lead">As a department head you see your team's requests and decide on each one. Procureline checks each request against your department's budget as you approve it.</p>
+  <figure class="shot"><img src="img/team-requisitions.jpg" alt=""><figcaption><b>Figure 5.1</b> · Team Requisitions: requests raised by your department, with Approve and Reject on each one waiting for you.</figcaption></figure>
+
+  <h2>Approve or reject</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Requisitions › Team Requisitions</span>, or press <b>Requisitions awaiting your approval</b> on your dashboard.</li>
+    <li>To change a request first, open it with <span class="ui">View</span>. While it is with you, each line has <span class="ui">Edit</span> to change the quantity and <span class="ui">Remove</span> to drop it.</li>
+    <li>Press <span class="ui">Approve</span>, add comments if useful, and confirm. The request moves to Stores Review.</li>
+    <li>Or press <span class="ui">Reject</span> and give the reason. The requester sees it.</li>
+  </ol>
+
+  <div class="note imp"><div class="lbl">Over budget</div>
+    <p>If a request would take your department over its budget, the approval box shows the amount available, the request and the shortfall. You must give a <b>Reason for approving over budget</b>, the button becomes <span class="ui">Approve over budget</span>, and Finance is told.</p>
+  </div>
+
+  <h2>Your own requests</h2>
+  <p>You cannot approve your own requisition, so for a department head submitting is the approval. The last step of the form says <b>Check, then send to Stores</b> and the button is <span class="ui">Send to Stores</span>. If it is over budget, it is reported to Finance.</p>
+
+  <h2>Deputies and targets</h2>
+  <ul class="dots">
+    <li>Your administrator can name a <b>deputy</b> on your department, who can approve when you are away. Name one so approvals never stall.</li>
+    <li>Approvals have a one-hour target. The Approvals queue marks requests that have waited longer.</li>
+    <li>Department heads do not approve purchase orders. Orders are approved by the Head of Procurement, Finance and, above the limit, the COO.</li>
+  </ul>
+</section>
+
+<!-- ═══════════ 06 ═══════════ -->
+<section class="chapter" id="ch06">
+  <div class="ch-head"><div class="ch-num">06</div><div><div class="eyebrow">For staff and department heads</div><h1>Collecting goods from stores</h1></div></div>
+  <p class="lead">When Stores issues items from stock, or receives a delivery for your request, you collect them through a store requisition. Stores records who collected and prints an issue note.</p>
+  <div class="flow num">
+    <div data-n="1"><b>Head requests</b><span>Req. from Stores</span></div>
+    <div data-n="2"><b>Stores prepares</b><span>Mark ready</span></div>
+    <div data-n="3"><b>You collect</b><span>Hand over</span></div>
+    <div data-n="4"><b>Recorded</b><span>Collected</span></div>
+  </div>
+  <ol class="steps">
+    <li>The department head opens the requisition, or <span class="path">Team Requisitions</span>, and presses <span class="ui">Req. from Stores</span>. The button shows once goods are delivered to Stores.</li>
+    <li>Stores marks it <b>Ready to collect</b>. You are notified, with any note from Stores about where and when.</li>
+    <li>Send someone to collect. Stores records their name, ID or employee number, department and contact number, and prints an <b>issue note</b> for them to sign.</li>
+    <li>The requisition's stores card shows <b>Collected</b>. The request is complete.</li>
+  </ol>
+  <div class="note info"><div class="lbl">Good to know</div><p>If an order arrives in more than one delivery, collect each part as it comes. After a later delivery, <span class="ui">Req. from Stores</span> appears again and asks only for what has not yet been collected.</p></div>
+</section>
+
+<!-- ═══════════ 07 ═══════════ -->
+<section class="chapter" id="ch07">
+  <div class="ch-head"><div class="ch-num">07</div><div><div class="eyebrow">For stores</div><h1>Stock review</h1></div></div>
+  <p class="lead">Every approved requisition comes to Stores first. You issue what is already on the shelf, and only the shortfall goes on to Procurement to be bought.</p>
+  <figure class="shot"><img src="img/dashboard-stores.jpg" alt=""><figcaption><b>Figure 7.1</b> · The stores dashboard: items, low stock and deliveries, with requisitions to review under Needs attention.</figcaption></figure>
+
+  <h2>Review a requisition</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Receiving › PR Stores Review</span>. The <b>To review</b> tab lists approved requisitions waiting for a stock check.</li>
+    <li>Press <span class="ui">Review</span>. Each line shows how many are in stock here and at other sites, and its category.</li>
+    <li><b>Issue what you have:</b> press <span class="ui">Issue from stock</span> on a line that is in stock and confirm the issue. An issue is all or nothing: if there is not enough stock, nothing moves.</li>
+    <li><b>Categorise the rest:</b> every line still to be bought needs a category. The category is what matches the request to suppliers.</li>
+    <li>Press <span class="ui">Forward to procurement</span>. If everything was issued, the button is <span class="ui">Fulfill from stock</span> and the request is closed. <span class="ui">Auto-process</span> issues what is in stock and forwards the rest in one go.</li>
+  </ol>
+  <figure class="shot"><img src="img/stores-review.jpg" alt=""><figcaption><b>Figure 7.2</b> · Internal Requisitions, Stores Review. Forwarded requests move to the Sent on tab, where you can follow them to the order.</figcaption></figure>
+</section>
+
+<!-- ═══════════ 08 ═══════════ -->
+<section class="chapter" id="ch08">
+  <div class="ch-head"><div class="ch-num">08</div><div><div class="eyebrow">For stores</div><h1>Receiving goods</h1></div></div>
+  <p class="lead">Nothing can be invoiced until the goods are on a goods received voucher (GRV). You count what physically arrived, reject what is faulty, and the accepted goods go into stock.</p>
+  <figure class="shot"><img src="img/deliveries.jpg" alt=""><figcaption><b>Figure 8.1</b> · Goods Receiving: the banner lists orders with goods still due; recent GRVs are below.</figcaption></figure>
+
+  <h2>Receive a delivery</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Receiving › Deliveries (GRV)</span> and press <span class="ui">Receive</span> on the order. The wizard has four steps.</li>
+    <li><b>Delivery:</b> enter the <b>Delivery Note Number</b> and who delivered the goods: name, ID number, vehicle registration and contact number. You are recorded as the receiving officer.</li>
+    <li><b>Count items:</b> for each line, enter what you <b>Received</b>. Count physically; do not copy the delivery note. Anything damaged or wrong goes under <b>Rejected</b> with a reason.</li>
+    <li><b>Inspection:</b> record who inspected and the witnesses present. For hazardous goods, tick the box and enter the MSDS reference; they cannot be received without one.</li>
+    <li><b>Review &amp; receive:</b> press <span class="ui">Confirm Receipt</span>.</li>
+  </ol>
+  <figure class="shot"><img src="img/grv-detail.jpg" alt=""><figcaption><b>Figure 8.2</b> · A GRV: who delivered, who received and the quantities. Print it from the row for the paper file.</figcaption></figure>
+
+  <h2>Rejected goods and short deliveries</h2>
+  <ul class="dots">
+    <li>Rejected goods are not added to stock and do not count against the order. The supplier is told what was rejected and why, and has five days to collect them.</li>
+    <li>Only accepted goods count in the three-way match, so a supplier cannot be paid for what was rejected.</li>
+    <li>Enter only what arrived. A line received short leaves the order <b>partly received</b>; it stays in the banner and the balance comes in on a later GRV.</li>
+  </ul>
+</section>
+
+<!-- ═══════════ 09 ═══════════ -->
+<section class="chapter" id="ch09">
+  <div class="ch-head"><div class="ch-num">09</div><div><div class="eyebrow">For stores</div><h1>Inventory, transfers and restock</h1></div></div>
+  <p class="lead">Inventory shows every item at every site with its stock level and reorder level. Stock only moves through a recorded issue, receipt, hand-over or transfer.</p>
+  <figure class="shot"><img src="img/inventory.jpg" alt=""><figcaption><b>Figure 9.1</b> · Inventory: stock against reorder level, with low stock marked. The tiles filter the list.</figcaption></figure>
+
+  <h2>Stock pages</h2>
+  <table class="kv">
+    <thead><tr><th>Page</th><th>Use it to</th></tr></thead>
+    <tbody>
+      <tr><td>Inventory</td><td>See each item per site as In Stock, Low Stock or Out of Stock. <span class="ui">Add Item</span> adds to the catalogue; <span class="ui">Import Excel</span> loads opening balances.</td></tr>
+      <tr><td>Reorder levels</td><td>Open an item with <span class="ui">View</span>, enter this site's reorder level and, if you always order the same amount, a reorder quantity, then <span class="ui">Save levels</span>.</td></tr>
+      <tr><td>Stock Movements</td><td>See the full history of stock in, out, adjustments and transfers. Use it to reconcile a count. Never correct a balance by editing it: record the movement that was missed.</td></tr>
+      <tr><td>Stock Transfers</td><td>Move stock between sites. A transfer is approved, shipped and then received at the other site.</td></tr>
+      <tr><td>Restock Requests</td><td>Follow the restocks you have asked for.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Restock a low shelf</h2>
+  <ol class="steps">
+    <li>On <span class="path">Stock › Inventory</span>, press <span class="ui">Restock</span> on a row marked Low Stock or Out of Stock.</li>
+    <li>Check the quantity to order and the category, add a note for the approver if useful, and press <span class="ui">Request restock</span>.</li>
+    <li>Your department head approves it and it goes straight to Procurement. On delivery it goes into stock with nothing to collect.</li>
+  </ol>
+  <div class="note info"><div class="lbl">Low-stock alerts</div><p>Once an hour Procureline checks every site. Stores officers at a site with items at or below their reorder level get one alert, by email and in Notifications, naming the items.</p></div>
+</section>
+
+<!-- ═══════════ 10 ═══════════ -->
+<section class="chapter" id="ch10">
+  <div class="ch-head"><div class="ch-num">10</div><div><div class="eyebrow">For procurement</div><h1>From requisition to RFQ</h1></div></div>
+  <p class="lead">Procurement accepts each forwarded requisition and puts it out for quotation. Procureline will not let a step be skipped, so the quickest path is the correct one.</p>
+
+  <h2>Accept a requisition</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Sourcing › Requisitions</span>. Rows at <b>Pending Acceptance</b> have <span class="ui">Accept</span> and <span class="ui">Reject</span>.</li>
+    <li>Open one with <span class="ui">View</span> to trim it: you can edit or remove lines you do not want bought.</li>
+    <li>Press <span class="ui">Accept</span>. The Create RFQ drawer opens with the requisition's lines already in it. Accept within two days, or the request is marked overdue.</li>
+  </ol>
+  <figure class="shot"><img src="img/procurement-requisitions.jpg" alt=""><figcaption><b>Figure 10.1</b> · Purchase Requisitions: what Stores has forwarded, and where each accepted request has got to.</figcaption></figure>
+
+  <h2>Create and publish an RFQ</h2>
+  <ol class="steps">
+    <li><b>Details:</b> the RFQ title and submission deadline are required. Add requirements, the delivery date needed and your terms.</li>
+    <li><b>Items:</b> the lines come from the requisition and cannot be changed here. If they are wrong, reject the requisition instead.</li>
+    <li><b>Suppliers:</b> activated suppliers in the requisition's categories are already selected. Top up from related categories or search by name. Invite at least three.</li>
+    <li><b>Review &amp; send:</b> press <span class="ui">Publish RFQ</span>, or <span class="ui">Save as Draft</span>.</li>
+  </ol>
+  <figure class="shot"><img src="img/create-rfq.jpg" alt=""><figcaption><b>Figure 10.2</b> · The Create RFQ drawer: Details, Items, Suppliers, Review &amp; send.</figcaption></figure>
+  <div class="note info"><div class="lbl">Sealed bids</div><p>Every invited supplier is notified and emailed, with a reminder 48 hours before the deadline. Until the RFQ closes, bids are sealed: the Quotations list shows <b>Sealed bid</b> instead of the supplier and amount, and nobody in your organisation can open one.</p></div>
+</section>
+
+<!-- ═══════════ 11 ═══════════ -->
+<section class="chapter" id="ch11">
+  <div class="ch-head"><div class="ch-num">11</div><div><div class="eyebrow">For procurement</div><h1>Quotations and awards</h1></div></div>
+  <p class="lead">When the deadline passes you close the RFQ, compare the bids side by side and select the winner with a written reason. The Head of Procurement then authorises the award.</p>
+
+  <h2>Close the RFQ and compare</h2>
+  <ol class="steps">
+    <li>Open the RFQ and press <span class="ui">Close RFQ &amp; Reveal Bids</span>. Suppliers can no longer submit.</li>
+    <li>Read the <b>Response Ranking</b>. Each quotation is scored out of 100: price 50, delivery 20, past performance 20 and completeness 10, with tags such as <b>Lowest price</b> and <b>Fastest delivery</b>.</li>
+    <li>Open each quotation with <span class="ui">View quotation</span> to read the lines, brands, delivery days, payment terms and validity.</li>
+  </ol>
+  <figure class="shot full"><img src="img/rfq-detail.jpg" alt=""><figcaption><b>Figure 11.1</b> · The Response Ranking explains its recommendation: here the highest score is 9.3% above the lowest price, but 14 days faster.</figcaption></figure>
+  <div class="note tip"><div class="lbl">Tip</div><p>The ranking is advice, not a decision. Your justification is what the Head of Procurement and the auditors read.</p></div>
+
+  <h2>Fewer than three quotations</h2>
+  <p>If the RFQ closed with fewer than three quotations, the award is blocked until the Head of Procurement or the COO approves a <b>waiver</b> with a reason from a fixed list, such as a sole source or an approved framework contract. Both are notified when the RFQ closes. You cannot approve your own waiver.</p>
+
+  <h2>Select the winner</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Sourcing › Quotations</span> and <span class="ui">View</span> the winning quotation.</li>
+    <li>In <b>Acceptance Authorization</b>, write the <b>Justification for selecting this quotation</b> and press <span class="ui">Select this quotation</span>.</li>
+    <li>The Head of Procurement sees it under Authorizations (chapter 15). You cannot authorise your own selection.</li>
+  </ol>
+  <p>Before selecting, you can press <span class="ui">Request Revision</span> on a quotation to ask the supplier for a better price. Their new quote replaces the old one.</p>
+  <figure class="shot"><img src="img/quotation-detail.jpg" alt=""><figcaption><b>Figure 11.2</b> · A quotation with its Acceptance Authorization steps: three quotations, the selection with its justification, and the Head of Procurement's authorisation.</figcaption></figure>
+
+  <h2>Award line by line</h2>
+  <p>To buy different lines from different suppliers, press <span class="ui">Split Award</span> on the RFQ. Press the price you are awarding on each line and give the justification. The Head of Procurement authorises each line, then <span class="ui">Generate POs for authorized lines</span> creates one order per supplier. Lines nobody quoted go back out with <span class="ui">Re-source unquoted / unawarded lines</span>.</p>
+  <figure class="shot"><img src="img/rfq-award.jpg" alt=""><figcaption><b>Figure 11.3</b> · The split award matrix: one row per line, one column per supplier, cheapest first.</figcaption></figure>
+  <div class="note imp"><div class="lbl">The supplier must be ready</div><p>An award is refused if the supplier is not activated, its KYS is incomplete for its tier, or a required document has expired. Check the supplier before you select (chapter 13).</p></div>
+</section>
+
+<!-- ═══════════ 12 ═══════════ -->
+<section class="chapter" id="ch12">
+  <div class="ch-head"><div class="ch-num">12</div><div><div class="eyebrow">For procurement</div><h1>Purchase orders</h1></div></div>
+  <p class="lead">Once an award is authorised you accept the quotation and raise the order. The order then passes its approvals and is emailed to the supplier automatically.</p>
+
+  <h2>Raise the order</h2>
+  <ol class="steps">
+    <li>When the quotation says it is fully authorised, press <span class="ui">Accept</span>. The other suppliers are told they were not selected.</li>
+    <li>Press <span class="ui">Create Purchase Order</span>. The drawer has four steps: <b>Quotation</b>, <b>Delivery</b> (address and expected date), <b>Terms</b> and <b>Review</b>.</li>
+    <li>Open the order and press <span class="ui">Submit for Approval</span>. One quotation can have only one order.</li>
+  </ol>
+  <figure class="shot"><img src="img/purchase-orders.jpg" alt=""><figcaption><b>Figure 12.1</b> · Purchase Orders: supplier, amount, expected delivery and where each order is in its approvals.</figcaption></figure>
+
+  <h2>Approval, issue and delivery</h2>
+  <table class="kv">
+    <thead><tr><th>Status</th><th>What is happening</th></tr></thead>
+    <tbody>
+      <tr><td>Pending Head of Procurement</td><td>First approval, always.</td></tr>
+      <tr><td>Pending Finance</td><td>Second approval, always.</td></tr>
+      <tr><td>Pending COO</td><td>Only when the order is at or above your organisation's COO limit (USD 5,000 unless set otherwise).</td></tr>
+      <tr><td>Approved</td><td>The last approval emails the order to the supplier. Nothing more for you to do.</td></tr>
+      <tr><td>Issued</td><td>The supplier has acknowledged it, and Stores is expecting the delivery.</td></tr>
+      <tr><td>Partially Received, Completed</td><td>Stores has received some or all of the goods.</td></tr>
+      <tr><td>Rejected</td><td>An approver rejected it with a reason. Fix and resubmit, or cancel.</td></tr>
+    </tbody>
+  </table>
+  <figure class="shot"><img src="img/po-detail.jpg" alt=""><figcaption><b>Figure 12.2</b> · An order above the limit, approved by the Head of Procurement and Finance and now with the COO.</figcaption></figure>
+
+  <h2>Cancel an order</h2>
+  <p>Open the order, press <span class="ui">Cancel PO</span> and choose a reason from the list. Cancelling is blocked once goods have been received or an invoice is active. The supplier is told.</p>
+</section>
+
+<!-- ═══════════ 13 ═══════════ -->
+<section class="chapter" id="ch13">
+  <div class="ch-head"><div class="ch-num">13</div><div><div class="eyebrow">For procurement</div><h1>Suppliers and KYS</h1></div></div>
+  <p class="lead">A supplier can be asked for a price while its checks are in progress, because a quote commits nothing. It cannot win an award or receive an order until its Know Your Supplier (KYS) checks are complete and a second person has approved its activation.</p>
+  <div class="flow num">
+    <div data-n="1"><b>Pending</b><span>registered or created</span></div>
+    <div data-n="2"><b>KYS</b><span>documents and checklist</span></div>
+    <div data-n="3"><b>Awaiting approval</b><span>submitted by Procurement</span></div>
+    <div data-n="4"><b>Active</b><span>approved by a second person</span></div>
+  </div>
+
+  <h2>Add a supplier</h2>
+  <ol class="steps">
+    <li>Suppliers can register themselves (chapter 20), or you can open <span class="path">Suppliers › All Suppliers</span> and press <span class="ui">Add Supplier</span>.</li>
+    <li>Fill in <b>Company &amp; login</b>, <b>Business</b> (including the categories of supply, which match suppliers to RFQs) and <b>Banking</b>, then <span class="ui">Create Supplier</span>.</li>
+    <li>The supplier gets a permanent code, such as <b>ACME-SUP-00042</b>. A company can be registered only once.</li>
+  </ol>
+  <p>To load your existing register, use <span class="ui">Bulk Import</span> with an Excel, CSV or JSON file. Imported suppliers still need KYS and activation.</p>
+  <figure class="shot narrow"><img src="img/suppliers.jpg" alt=""><figcaption><b>Figure 13.1</b> · Suppliers: search by name, code or registration number, with each supplier's code under its name.</figcaption></figure>
+
+  <h2>Check the documents</h2>
+  <ol class="steps">
+    <li>Open the supplier and its <b>Documents</b> tab. The wizard runs <b>Documents</b>, <b>Checklist</b>, <b>Activate</b>.</li>
+    <li>Suppliers upload their own documents; you can also upload for them. Tax clearance, NSSA and insurance carry an expiry date.</li>
+    <li>Open each file with <span class="ui">View</span>, then verify it, or reject it with a reason the supplier sees.</li>
+    <li>On <b>Checklist</b>, tick each item that is satisfied. The counter shows how many are done against the supplier's tier.</li>
+  </ol>
+  <figure class="shot narrow"><img src="img/supplier-kys-review.jpg" alt=""><figcaption><b>Figure 13.2</b> · A supplier's documents, each verified, with its expiry date where it has one.</figcaption></figure>
+
+  <h2>Diligence tiers</h2>
+  <table class="kv">
+    <thead><tr><th>Tier</th><th>Meaning, KYS required and review</th></tr></thead>
+    <tbody>
+      <tr><td>Critical</td><td>Sole source, or the business stops if they fail. All 16 items, reviewed every 3 months.</td></tr>
+      <tr><td>Strategic</td><td>High spend or long-term partner. All 16 items, every 6 months.</td></tr>
+      <tr><td>Tactical</td><td>Routine, bought competitively. CR14, CR6, tax clearance, NSSA and insurance, every 12 months.</td></tr>
+      <tr><td>Transactional</td><td>Low value, easily replaced. CR14 and tax clearance, every 24 months.</td></tr>
+      <tr><td>Unclassified</td><td>Not yet assessed, so treated as full depth. All 16 items, every 3 months.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Submit for activation</h2>
+  <p>On the <b>Activate</b> step, press <span class="ui">Submit for activation</span>. If KYS is short of the tier's requirement, you must give a reason for the override, which the approver sees. The supplier shows <b>Awaiting approval</b> and every Head of Procurement and COO other than you is notified (chapter 15).</p>
+  <div class="note imp"><div class="lbl">Expiry matters on its own</div><p>A required document past its expiry date blocks awards and orders to that supplier, whether or not anyone has noticed. Reminders go to the supplier and Procurement 60, 30 and 7 days before.</p></div>
+
+  <h2>Suspend, blacklist, reactivate</h2>
+  <p>The buttons sit beside the status badge. Each asks for a reason, and each is written to the audit log and the supplier's history.</p>
+  <table class="kv">
+    <thead><tr><th>Button</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td>Suspend</td><td>No new invitations, awards or orders until reactivated.</td></tr>
+      <tr><td>Mark dormant</td><td>Stays on the register but set aside.</td></tr>
+      <tr><td>Reactivate</td><td>Back to active from suspended or dormant.</td></tr>
+      <tr><td>Blacklist</td><td>Cannot be invited, quote, be awarded or register again.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════ 14 ═══════════ -->
+<section class="chapter" id="ch14">
+  <div class="ch-head"><div class="ch-num">14</div><div><div class="eyebrow">For procurement</div><h1>Evaluations and bank changes</h1></div></div>
+  <p class="lead">After delivery you score the supplier, and the score feeds future rankings. Changes to where a supplier is paid go through a call-back and a second person, because that is where fraud happens.</p>
+
+  <h2>Evaluate a supplier</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Suppliers › Evaluations</span>. The <b>Due for review</b> tab lists suppliers never evaluated or past their review date.</li>
+    <li>Press <span class="ui">Evaluate</span> and score seven criteria from 1 to 5: credit terms, contracts in place, market reputation, pricing, delivery, ease of dealing and consistent quality.</li>
+    <li>Choose a recommendation (Approve, Conditional approval, Re-evaluate later or Reject), add notes and press <span class="ui">Save evaluation</span>. It counts straight away.</li>
+  </ol>
+  <figure class="shot"><img src="img/evaluations.jpg" alt=""><figcaption><b>Figure 14.1</b> · Evaluations: suppliers due for review, each with an Evaluate button. Reviews fall due every 3 to 24 months by tier.</figcaption></figure>
+
+  <h2>Bank-detail changes</h2>
+  <ol class="steps">
+    <li>The supplier changes its bank details on its profile, or you edit them for it. The change is held as a request, with the old and new details side by side under <span class="path">Suppliers › Banking Changes</span>. Payments to the supplier are held while it is open.</li>
+    <li><b>Call back:</b> telephone the supplier on a number that was on file <b>before</b> the request, then press <span class="ui">Record callback</span> with the number you called and who confirmed.</li>
+    <li><b>Approve:</b> a different person, neither the requester nor the caller, presses <span class="ui">Approve</span>, or rejects with a reason.</li>
+  </ol>
+  <div class="note imp"><div class="lbl">Important</div><p>The numbers on file are frozen while a change is open, so a number supplied with the change can never be the one you call.</p></div>
+</section>
+
+<!-- ═══════════ 15 ═══════════ -->
+<section class="chapter" id="ch15">
+  <div class="ch-head"><div class="ch-num">15</div><div><div class="eyebrow">For approvers</div><h1>For the Head of Procurement</h1></div></div>
+  <p class="lead">You are the second pair of eyes on the decisions that commit money or admit a supplier. You have every procurement screen, plus <span class="path">Sign-offs › Authorizations</span> for awards and <span class="path">Sign-offs › Approvals</span> for orders.</p>
+  <figure class="shot"><img src="img/dashboard-hop.jpg" alt=""><figcaption><b>Figure 15.1</b> · The Head of Procurement's dashboard, with suppliers awaiting activation at the top of Needs attention.</figcaption></figure>
+
+  <h2>Authorise an award</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Sign-offs › Authorizations</span>. Each row is a quotation a procurement officer selected, with the value, the justification and who selected it.</li>
+    <li>Press <span class="ui">Review</span>. Read the quotation, the ranking on the RFQ and the justification.</li>
+    <li>Press <span class="ui">Authorize as Head of Procurement</span>. For a split award, authorise each line on the award matrix.</li>
+  </ol>
+  <figure class="shot"><img src="img/quotation-authorise.jpg" alt=""><figcaption><b>Figure 15.2</b> · A selected quotation waiting for the Head of Procurement's authorisation.</figcaption></figure>
+  <div class="note info"><div class="lbl">Two people, always</div><p>If you select a quotation yourself, you cannot also authorise it. A procurement officer confirms your selection under their own name, and then you can.</p></div>
+
+  <h2>Approve a purchase order</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Sign-offs › Approvals</span>. Tiles show the pending count, the total value and orders of USD 10,000 or more.</li>
+    <li>Press <span class="ui">Review</span>: the supplier, total, payment terms, delivery and lines with VAT.</li>
+    <li>Press <span class="ui">Approve</span>, or <span class="ui">Reject</span> with comments, which are required for a rejection. The order moves on to Finance.</li>
+  </ol>
+  <figure class="shot"><img src="img/approvals-hop.jpg" alt=""><figcaption><b>Figure 15.3</b> · Head of Procurement Approval: the first stage of every order.</figcaption></figure>
+
+  <h2>Decide a supplier activation</h2>
+  <ol class="steps">
+    <li>Press <b>Suppliers awaiting your activation approval</b> on the dashboard, or filter <span class="path">All Suppliers</span> to <b>Awaiting my approval</b>.</li>
+    <li>Open the supplier. The banner says who submitted it and when, with any override reason.</li>
+    <li>Check the documents, the checklist, the directors and the references.</li>
+    <li>Choose <span class="ui">Approve activation</span>, <span class="ui">Return</span> with a reason, or <span class="ui">Reject registration</span> with a reason the supplier sees. You cannot decide on a supplier you submitted yourself.</li>
+  </ol>
+  <figure class="shot"><img src="img/supplier-activation.jpg" alt=""><figcaption><b>Figure 15.4</b> · A new supplier submitted by Procurement, awaiting activation approval. Waivers are approved on the quotation itself (chapter 11).</figcaption></figure>
+</section>
+
+<!-- ═══════════ 16 ═══════════ -->
+<section class="chapter" id="ch16">
+  <div class="ch-head"><div class="ch-num">16</div><div><div class="eyebrow">For approvers</div><h1>For Finance</h1></div></div>
+  <p class="lead">Finance approves every order, pays only for what was ordered and received, and keeps each department's spending against its budget. The three-way match is done by the system; you decide what to do when it fails.</p>
+  <figure class="shot"><img src="img/dashboard-finance.jpg" alt=""><figcaption><b>Figure 16.1</b> · The Finance dashboard: orders awaiting your approval and their value.</figcaption></figure>
+
+  <h2>Approve purchase orders</h2>
+  <p>Finance is the second approval on every order. Open <span class="path">Approvals</span>, press <span class="ui">Review</span>, check the supplier, value, terms and lines, and press <span class="ui">Approve</span> or <span class="ui">Reject</span> with comments. Below the COO limit yours is the last approval, and the order is emailed to the supplier as you press it.</p>
+  <figure class="shot"><img src="img/approvals-finance.jpg" alt=""><figcaption><b>Figure 16.2</b> · Finance Approval: orders that have passed the Head of Procurement.</figcaption></figure>
+
+  <h2>Match and approve an invoice</h2>
+  <ol class="steps">
+    <li>Suppliers submit their invoices in their portal; you do not key them. Open <span class="path">Payables › Invoices</span> and press <span class="ui">View</span>.</li>
+    <li>The <b>Three-way match</b> panel shows the order total, the value of goods received on GRVs, what was already invoiced, and this invoice.</li>
+    <li>If it matches, within 2% of what was received and not yet invoiced, press <span class="ui">Approve</span>.</li>
+    <li>If it shows <b>Variance</b>, reject it with a reason so the supplier sends a corrected invoice, or give a reason for approving despite the variance.</li>
+  </ol>
+  <figure class="shot full"><img src="img/invoice-detail.jpg" alt=""><figcaption><b>Figure 16.3</b> · An invoice whose order, GRV and invoice agree, ready to approve.</figcaption></figure>
+  <div class="note imp"><div class="lbl">Important</div><p>An invoice with no GRV cannot be approved at all. Ask Stores to receive the goods first. The approved invoices on an order can never exceed the value received.</p></div>
+
+  <h2>Record a payment</h2>
+  <p>On an approved invoice, press <span class="ui">Record payment</span>. The invoice becomes <b>Paid</b> and the supplier sees it in its portal. <span class="path">Payables › Payments</span> lists every payment and shows the next payment run; supplier payments go out on Tuesdays and Thursdays. Record a payment on the day the transfer is made.</p>
+  <figure class="shot"><img src="img/payments.jpg" alt=""><figcaption><b>Figure 16.4</b> · Payments, with the next payment run in the banner.</figcaption></figure>
+
+  <h2>Budgets</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Budgets</span>. Each department shows its allocation, utilised (paid), committed (approved, not yet paid) and available.</li>
+    <li>Press <span class="ui">Edit</span> on a department, enter the year's allocated amount and press <span class="ui">Save</span>.</li>
+  </ol>
+  <figure class="shot"><img src="img/budgets.jpg" alt=""><figcaption><b>Figure 16.5</b> · Budget Management: allocation, utilised, committed and available per department.</figcaption></figure>
+  <p>From then on, a requisition that would take a department over its allocation needs a written reason from its head, and you are told of each one.</p>
+</section>
+
+<!-- ═══════════ 17 ═══════════ -->
+<section class="chapter" id="ch17">
+  <div class="ch-head"><div class="ch-num">17</div><div><div class="eyebrow">For approvers</div><h1>For the COO</h1></div></div>
+  <p class="lead">You give the final approval on orders at or above your organisation's limit, which is USD 5,000 unless set otherwise. You can also approve waivers and supplier activations.</p>
+  <figure class="shot"><img src="img/approvals-coo.jpg" alt=""><figcaption><b>Figure 17.1</b> · COO Authorization: only orders at or above the limit reach this queue.</figcaption></figure>
+  <ol class="steps">
+    <li>Open <span class="path">Approvals</span> (titled <b>COO Authorization</b>) and press <span class="ui">Review</span>. You see the order and the approval history so far.</li>
+    <li>Press <span class="ui">Approve</span>, or <span class="ui">Reject</span> with comments. When you approve, the order is emailed to the supplier at once.</li>
+  </ol>
+  <table class="kv">
+    <thead><tr><th>Stage</th><th>Approver, and when</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Head of Procurement, always.</td></tr>
+      <tr><td>2</td><td>Finance, always.</td></tr>
+      <tr><td>3</td><td>COO, when the total is at or above the limit in US dollars. An order in another currency is converted at the stored rate; with no rate on file it comes to you, so an unknown conversion can never skip the top approval.</td></tr>
+    </tbody>
+  </table>
+  <div class="note info"><div class="lbl">Good to know</div><p>Supplier activations and waivers work for you exactly as for the Head of Procurement (chapter 15). You see suppliers awaiting your approval on your dashboard.</p></div>
+</section>
+
+<!-- ═══════════ 18 ═══════════ -->
+<section class="chapter" id="ch18">
+  <div class="ch-head"><div class="ch-num">18</div><div><div class="eyebrow">For administrators</div><h1>Setting up your organisation</h1></div></div>
+  <p class="lead">The administrator sets the organisation up and keeps it tidy: sites, departments, users and their roles. The administrator cannot take any business step, which is what makes the audit log trustworthy.</p>
+
+  <h2>Sites</h2>
+  <p>Create sites first, because departments, stock and deliveries refer to them. Open <span class="path">Organisation › Sites</span>, press <span class="ui">Add site</span>, give a short code (locked once saved), the type, name and location, and tick <b>Has local store inventory</b> for any site that holds its own stock.</p>
+  <figure class="shot"><img src="img/sites.jpg" alt=""><figcaption><b>Figure 18.1</b> · Sites: head office, a yard with stores, and a factory.</figcaption></figure>
+
+  <h2>Departments</h2>
+  <p>Open <span class="path">Organisation › Departments</span> and press <span class="ui">Add Department</span>: a name, a short code, the <b>Department Head</b> and a <b>Deputy HOD</b>. Name a deputy for every department so approvals never stall. The head of the department called <b>Procurement</b> is your Head of Procurement, and Stores needs a head too, because they approve restocks.</p>
+  <figure class="shot"><img src="img/departments.jpg" alt=""><figcaption><b>Figure 18.2</b> · Departments, each with its head.</figcaption></figure>
+
+  <h2>Users</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Organisation › Staff Team</span> and press <span class="ui">Add User</span>.</li>
+    <li>Enter the first name, last name and the person's real work email. Sign-in codes and notices go there, and it cannot be changed later. Set a starting password.</li>
+    <li>Choose the role and department, and press <span class="ui">Create User</span>.</li>
+  </ol>
+  <figure class="shot"><img src="img/users.jpg" alt=""><figcaption><b>Figure 18.3</b> · Staff Team, filtered to department heads.</figcaption></figure>
+  <div class="note imp"><div class="lbl">One person, one login</div><p>When someone leaves, set their status to Inactive rather than deleting them, so their history stays theirs. Never give anyone two logins: the two-person rules assume the two are different people.</p></div>
+
+  <h2>Organisation settings</h2>
+  <p>Press your card above the menu to see your organisation's code, country, base currency, the COO approval limit and the document branding printed on orders. Before you go live, confirm the limit matches your real delegation of authority. Changes are made by the Procureline team.</p>
+</section>
+
+<!-- ═══════════ 19 ═══════════ -->
+<section class="chapter" id="ch19">
+  <div class="ch-head"><div class="ch-num">19</div><div><div class="eyebrow">For administrators and managers</div><h1>Reports and the audit log</h1></div></div>
+  <p class="lead">Reports answer the everyday questions: what was spent, by which department, and where orders are stuck. The audit log answers the harder one: who did what, and when.</p>
+  <figure class="shot"><img src="img/reports.jpg" alt=""><figcaption><b>Figure 19.1</b> · Reports &amp; Analytics: spend, orders and suppliers for the week, month, quarter or year, with Export.</figcaption></figure>
+  <ul class="dots">
+    <li><span class="path">Reports</span> shows spend trends, department spend and order value by status. <span class="ui">Export</span> downloads a CSV. The <b>Suppliers</b> tab is the supplier register with KYS, scores, orders and spend.</li>
+    <li>Reports are open to every staff role except end users.</li>
+  </ul>
+
+  <h2>Daily, weekly and monthly reports</h2>
+  <p>The <b>Daily, weekly, monthly</b> tab holds the procurement report for any day, Monday-to-Sunday week or month: spend by department, category, site, vehicle or machine and supplier; savings; what is waiting and for how long; approval and processing times; requests without specifications; deliveries, goods returned and orders delivered on credit; invoices posted and orders paid; and, for the whole organisation, the supplier ranking, low stock and suppliers.</p>
+  <ol class="steps">
+    <li>Open <span class="path">Reports</span> and the <span class="ui">Daily, weekly, monthly</span> tab. Yesterday's report opens first.</li>
+    <li>Choose <span class="ui">Daily</span>, <span class="ui">Weekly</span> or <span class="ui">Monthly</span>, then the date, or step with the arrows.</li>
+    <li>Press <span class="ui">PDF</span> for a printable copy or <span class="ui">Excel</span> for one sheet per table.</li>
+  </ol>
+  <figure class="shot"><img src="img/periodic-reports.jpg" alt=""><figcaption><b>Figure 19.2</b> · A daily report, with the period, the date and the downloads above it.</figcaption></figure>
+  <div class="note info"><div class="lbl">By email</div><p>Each morning from 07:00 the Head of Procurement and procurement officers are emailed yesterday's report for the whole organisation, and department heads their own department's, with the PDF attached. The weekly report follows on Mondays and the monthly one on the 1st. A day with nothing to report sends nothing. Finance, the COO and administrators can open the reports here too.</p></div>
+
+  <h2>The audit log</h2>
+  <p><span class="path">Oversight › Audit Logs</span> records every sign-in, failed sign-in, change, approval, rejection, upload and download, with the user, role, time and the fields that changed. Search and filter it, open an entry for the before and after values, <span class="ui">Export CSV</span>, or produce an <span class="ui">Evidence pack</span> of the controls for your auditors.</p>
+  <figure class="shot"><img src="img/audit-logs.jpg" alt=""><figcaption><b>Figure 19.3</b> · Audit Logs. Nothing in it can be edited.</figcaption></figure>
+</section>
+
+<!-- ═══════════ 20 ═══════════ -->
+<section class="chapter" id="ch20">
+  <div class="ch-head"><div class="ch-num">20</div><div><div class="eyebrow">For suppliers</div><h1>The supplier portal</h1></div></div>
+  <p class="lead">This chapter is for supplier companies. You register once with each organisation you supply through Procureline, upload your documents, quote online, acknowledge orders and invoice, all from the same place. You see only your own records.</p>
+  <figure class="shot"><img src="img/supplier-dashboard.jpg" alt=""><figcaption><b>Figure 20.1</b> · The supplier dashboard: open RFQs, quotations and orders at a glance.</figcaption></figure>
+
+  <h2>Register your company</h2>
+  <ol class="steps">
+    <li>Open the buyer's Procureline address and press <span class="ui">Register your company</span> under the sign-in box.</li>
+    <li>Work through <b>Account</b>, <b>Company</b>, <b>Address</b>, <b>Banking</b> and <b>Review</b>. Your categories of supply decide which RFQs you are invited to.</li>
+    <li>Press <span class="ui">Complete Registration</span>, sign in, and go straight to your KYS documents.</li>
+  </ol>
+  <figure class="shot"><img src="img/register.jpg" alt=""><figcaption><b>Figure 20.2</b> · Supplier Registration, in five short steps.</figcaption></figure>
+
+  <h2>Upload your KYS documents</h2>
+  <ol class="steps">
+    <li>Open <span class="path">Account › KYS Documents</span>. The banner says where you stand.</li>
+    <li>For each mandatory document press <span class="ui">Upload</span> and choose the file: PDF, image, Word or Excel, up to 5 MB. Tax clearance, NSSA and insurance also need their expiry date.</li>
+    <li>Each document shows <b>awaiting review</b> until Procurement verifies it, or <b>Rejected</b> with a reason, in which case replace it.</li>
+  </ol>
+  <figure class="shot"><img src="img/supplier-kys.jpg" alt=""><figcaption><b>Figure 20.3</b> · KYS Documents for an active, verified supplier.</figcaption></figure>
+  <div class="note info"><div class="lbl">Good to know</div><p>Until you are activated you can still be invited to quote, but you cannot be awarded work. Keep expiring documents current: an expired mandatory document stops new awards until it is replaced.</p></div>
+
+  <h2>Quote on an RFQ</h2>
+  <ol class="steps">
+    <li>When you are invited you get an email. Open <span class="path">Bidding › My RFQs</span>; each row shows the closing date and time remaining.</li>
+    <li>Press <span class="ui">View</span> to read the items and terms, then <span class="ui">Submit Quote</span>.</li>
+    <li>Enter a unit price and brand for every line, then your delivery days, payment terms and validity, and press <span class="ui">Submit Quotation</span>.</li>
+  </ol>
+  <figure class="shot"><img src="img/supplier-rfqs.jpg" alt=""><figcaption><b>Figure 20.4</b> · My RFQs: open invitations with the time left to quote.</figcaption></figure>
+  <p>Your bid is sealed: nobody at the buyer can see it until the RFQ closes. Once submitted it cannot be edited. If Procurement asks for a price revision, submit a new quote, which replaces the old one.</p>
+
+  <h2>Orders, deliveries and invoices</h2>
+  <ol class="steps">
+    <li>When an order is approved you are emailed the order PDF. On <span class="path">Orders › Purchase Orders</span>, press <span class="ui">Acknowledge</span>, add your delivery note number and expected date, and confirm.</li>
+    <li>Deliver with a delivery note quoting the order number. <span class="path">Orders › Deliveries</span> shows each GRV and what was accepted or rejected.</li>
+    <li>On <span class="path">Orders › Invoices</span>, press <span class="ui">Submit invoice</span>, pick the order, enter your invoice number and date, and submit. The lines come from what Stores received.</li>
+  </ol>
+  <figure class="shot"><img src="img/supplier-orders.jpg" alt=""><figcaption><b>Figure 20.5</b> · My Purchase Orders: new orders to acknowledge, and orders delivered and invoiced.</figcaption></figure>
+  <p>Your invoice moves from <b>Submitted</b> to <b>Approved</b> and then <b>Paid</b>. Open it to see each payment and the balance due. Payment runs are on Tuesdays and Thursdays.</p>
+  <div class="note imp"><div class="lbl">Changing your bank details</div><p>Edit the bank details on your Company Profile. The change takes effect only after Procurement telephones a number already on your record and a second person approves. Payments are held meanwhile, so make the change well before an invoice is due.</p></div>
+</section>
+
+<!-- ═══════════ 21 ═══════════ -->
+<section class="chapter" id="ch21">
+  <div class="ch-head"><div class="ch-num">21</div><div><div class="eyebrow">Help</div><h1>Quick answers</h1></div></div>
+  <p class="lead">The questions people ask most, with short answers. Your first call is your administrator; a supplier's first call is the buyer's Procurement team. Give the record number and what the screen said.</p>
+  <div class="qa"><b>I didn't get my sign-in code.</b><p>Check your spam folder. Codes expire after 10 minutes, so go back and sign in again for a new one. If nobody in your organisation receives codes, tell your administrator.</p></div>
+  <div class="qa"><b>I forgot my password.</b><p>Press <span class="ui">Forgot password?</span> on the sign-in page and follow the link in the email.</p></div>
+  <div class="qa"><b>Procureline keeps sending me back to sign in.</b><p>Your session expired, or you are at another organisation's address. Use your own organisation's address.</p></div>
+  <div class="qa"><b>I can't see a button the manual describes.</b><p>Buttons appear only for the role that takes the step, and only when the record has reached it. Check the status badge.</p></div>
+  <div class="qa"><b>My requisition has been with my head for days.</b><p>Their queue marks it overdue. If they are away, the administrator can name a deputy who can approve.</p></div>
+  <div class="qa"><b>Procurement can't award to the supplier we chose.</b><p>The supplier is not activated, its KYS is short for its tier, or a required document has expired. Open the supplier and complete its file.</p></div>
+  <div class="qa"><b>The RFQ closed with fewer than three quotes.</b><p>The Head of Procurement or the COO must approve a waiver, or re-source with more suppliers invited.</p></div>
+  <div class="qa"><b>The order went to the COO although it is small.</b><p>It is in a currency with no exchange rate on file, so Procureline sends it to the COO rather than guess.</p></div>
+  <div class="qa"><b>Finance can't approve an invoice.</b><p>There is no GRV for the goods, or the invoice is more than was received and not yet invoiced. Stores receives the goods first, or the supplier sends a corrected invoice.</p></div>
+  <div class="qa"><b>A supplier changed its bank details but payments still go to the old account.</b><p>The change is waiting for the call-back or the second approval. Until then the old account stands and payments are held.</p></div>
+  <div class="qa"><b>Stock on the screen doesn't match the shelf.</b><p>A movement was not recorded. Find it in Stock Movements and record the missing issue, receipt or transfer. Never edit the balance.</p></div>
+  <div class="qa"><b>A supplier can't register: "This company is already registered".</b><p>A record with that registration number exists. The supplier signs in with that login or uses Forgot password?</p></div>
+</section>
+
+<!-- ═══════════ BACK COVER ═══════════ -->
+<section class="cover back">
+  <div class="logo-card"><img src="img/logo.png" alt="Procureline"></div>
+  <div class="tag">Every purchase, approved and accounted for.</div>
+  <div class="url">procureline.co.zw</div>
+  <div class="chips"><span>Staff portal</span><span>Supplier portal</span><span>Your own address</span></div>
+  <div class="foot"><span>© 2026 Procureline</span><span>procureline.co.zw</span></div>
+</section>
+
+</body>
+</html>

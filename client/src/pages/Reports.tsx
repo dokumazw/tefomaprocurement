@@ -9,6 +9,8 @@ import { getCurrentSbuCurrency } from '../lib/sbu';
 import { canViewSupplierReports } from '../lib/reportAccess';
 import PageHeader from '../components/PageHeader';
 import SupplierReportsSection from '../components/reports/SupplierReportsSection';
+import PeriodicReportSection from '../components/reports/PeriodicReportSection';
+import { isProcurementHead } from '@fossil/shared';
 import { ReportCard, ReportsTabRow, TOOLBAR_BUTTON, TOOLBAR_SELECT } from '../components/reports/ReportParts';
 
 type ChartConfig = {
@@ -19,7 +21,10 @@ type ChartConfig = {
   data: { label: string; value: number }[];
 };
 
-type ReportTab = 'overview' | 'suppliers';
+type ReportTab = 'overview' | 'periodic' | 'suppliers';
+
+/** Roles the daily, weekly and monthly reports are for; the API decides each one's scope. */
+const PERIODIC_REPORT_ROLES = ['procurement_officer', 'department_head', 'finance', 'coo', 'admin'];
 
 /** "2026-11-04" → "Nov 4", anything else returned as-is */
 function fmtDateLabel(label: string): string {
@@ -271,31 +276,41 @@ export default function Reports() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [dateRange, setDateRange] = useState('month');
   const showSupplierReports = canViewSupplierReports(user);
+  const showPeriodicReports = PERIODIC_REPORT_ROLES.includes(user?.role) || isProcurementHead(user);
 
   const requestedTab = searchParams.get('tab');
   const activeTab: ReportTab =
-    showSupplierReports && requestedTab === 'suppliers' ? 'suppliers' : 'overview';
+    showSupplierReports && requestedTab === 'suppliers'
+      ? 'suppliers'
+      : showPeriodicReports && requestedTab === 'periodic'
+        ? 'periodic'
+        : 'overview';
 
   const setActiveTab = (tab: ReportTab) => {
     if (tab === 'overview') {
       setSearchParams({});
     } else {
-      setSearchParams({ tab: 'suppliers' });
+      setSearchParams({ tab });
     }
   };
 
   const subtitle =
     activeTab === 'suppliers'
       ? 'Supplier registry, spend, compliance, and evaluation insights.'
-      : 'Spend trends and operational statistics.';
+      : activeTab === 'periodic'
+        ? 'Daily, weekly and monthly procurement reports, to read here or download.'
+        : 'Spend trends and operational statistics.';
 
-  // Shown only to those who see both tabs; each tab puts its own controls beside them.
-  const tabs = showSupplierReports ? (
+  const tabList = [
+    { id: 'overview' as const, label: 'Overview' },
+    ...(showPeriodicReports ? [{ id: 'periodic' as const, label: 'Daily, weekly, monthly' }] : []),
+    ...(showSupplierReports ? [{ id: 'suppliers' as const, label: 'Suppliers' }] : [])
+  ];
+
+  // Shown when there is more than one tab; each tab puts its own controls beside them.
+  const tabs = tabList.length > 1 ? (
     <div className="flex gap-2">
-      {([
-        { id: 'overview' as const, label: 'Overview' },
-        { id: 'suppliers' as const, label: 'Suppliers' }
-      ]).map((tab) => (
+      {tabList.map((tab) => (
         <button
           key={tab.id}
           type="button"
@@ -318,6 +333,8 @@ export default function Reports() {
 
       {activeTab === 'overview' ? (
         <OverviewReportsSection tabs={tabs} dateRange={dateRange} onDateRangeChange={setDateRange} />
+      ) : activeTab === 'periodic' ? (
+        <PeriodicReportSection tabs={tabs} />
       ) : (
         <SupplierReportsSection tabs={tabs} />
       )}

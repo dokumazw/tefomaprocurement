@@ -5,6 +5,7 @@ import {
   runSupplierReevaluationAlertJob
 } from './alertJobs.js';
 import { runRetentionJob } from '../services/retention.service.js';
+import { runPeriodicReportJob } from './periodicReportJob.js';
 import { logger } from '../lib/logger.js';
 import { activeSbus } from '../tenancy/registry.js';
 import { runWithSbu } from '../tenancy/sbuContext.js';
@@ -22,6 +23,8 @@ async function runAlertJobs(includeRetention: boolean): Promise<void> {
   await runRfqDeadlineAlertJob();
   await runDocumentExpiryAlertJob();
   await runSupplierReevaluationAlertJob();
+  // Daily, weekly and monthly reports; each is sent once, from 07:00.
+  await runPeriodicReportJob();
   // Deletes only short-lived data (see retention.service); once a day is plenty.
   if (includeRetention) await runRetentionJob();
 }

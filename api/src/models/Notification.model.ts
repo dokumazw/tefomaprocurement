@@ -41,7 +41,8 @@ export type NotificationType =
   | 'invoice_submitted'
   | 'invoice_approved'
   | 'invoice_rejected'
-  | 'invoice_paid';
+  | 'invoice_paid'
+  | 'periodic_report';
 
 export interface INotification extends Document {
   recipient: mongoose.Types.ObjectId | any;
@@ -109,7 +110,8 @@ const NotificationSchema = new Schema<INotification>({
       'invoice_submitted',
       'invoice_approved',
       'invoice_rejected',
-      'invoice_paid'
+      'invoice_paid',
+      'periodic_report'
     ]
   },
   title: {
