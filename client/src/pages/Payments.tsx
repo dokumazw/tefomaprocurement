@@ -8,6 +8,8 @@ import Pagination from '../components/Pagination';
 import TableSkeleton from '../components/TableSkeleton';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagination';
 import { Loader2, Calendar } from 'lucide-react';
+import { CreditDueNote, paymentCreditDueDate } from '../components/PaymentBasisFields';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 function nextPaymentRun(): { date: Date; label: string; daysAway: number } {
   const now = new Date();
@@ -60,7 +62,7 @@ export default function Payments() {
         );
       })()}
 
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -82,7 +84,16 @@ export default function Payments() {
                   <td className="py-2 px-3 border-b border-gray-100 font-medium">{p.paymentNumber}</td>
                   <td className="py-2 px-3 border-b border-gray-100">{p.supplier?.companyName}</td>
                   <td className="py-2 px-3 border-b border-gray-100">{formatCurrency(p.amount, p.currency || p.invoice?.currency || getCurrentSbuCurrency())}</td>
-                  <td className="py-2 px-3 border-b border-gray-100">{new Date(p.paymentDate).toLocaleDateString()}</td>
+                  <td className="py-2 px-3 border-b border-gray-100">
+                    {new Date(p.paymentDate).toLocaleDateString()}
+                    {/* For credit invoices: when it fell due, and whether it was paid late. */}
+                    <CreditDueNote
+                      dueDate={paymentCreditDueDate(p)}
+                      paidOn={p.status === 'completed' ? p.paymentDate : null}
+                      settled={p.status === 'cancelled'}
+                      className="block text-xs"
+                    />
+                  </td>
                   <td className="py-2 px-3 border-b border-gray-100 capitalize">{p.status}</td>
                 </tr>
               ))}
@@ -98,7 +109,7 @@ export default function Payments() {
           onPageSizeChange={(s) => { setLimit(s); setPage(1); }}
           itemLabel="payments"
         />}
-      </div>
+      </ResponsiveTable>
     </div>
   );
 }

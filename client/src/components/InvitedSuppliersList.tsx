@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Users } from 'lucide-react';
 import Pagination from './Pagination';
 import FilterSelect from './FilterSelect';
+import ResponsiveTable from './ResponsiveTable';
 
 type ResponseFilter = 'all' | 'responded' | 'waiting';
 
@@ -79,7 +80,7 @@ export default function InvitedSuppliersList({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -145,7 +146,7 @@ export default function InvitedSuppliersList({
             )}
           </tbody>
         </table>
-      </div>
+      </ResponsiveTable>
 
       {rows.length > 10 && (
         <Pagination

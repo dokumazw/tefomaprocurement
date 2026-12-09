@@ -1,5 +1,11 @@
 import mongoose, { Schema, type Document } from 'mongoose';
 import { nextNumber } from '../services/numbering.service.js';
+import {
+  CLARIFICATION_TOPICS,
+  DEPT_HOD_QUOTATION_STATUSES,
+  type ClarificationTopic,
+  type DeptHodQuotationStatus
+} from '@fossil/shared';
 
 /** Allowed reasons for waiving the minimum-quotation competitive requirement. */
 export const QUOTATION_WAIVER_TYPES = [
@@ -96,6 +102,45 @@ export interface IPmQuotationAuthorization {
 }
 
 /**
+ * The requesting department head's decision on the quotation procurement
+ * selected. It comes after the selection and before the Head of Procurement's
+ * authorization. `not_applicable`, with a reason, is recorded when the RFQ has
+ * no requesting department to ask.
+ */
+export interface IDeptHodQuotationApproval {
+  status: DeptHodQuotationStatus;
+  /** The selected quotation the decision is about. A new selection needs a new decision. */
+  quotation?: mongoose.Types.ObjectId | any;
+  /** The requesting department whose head decides. */
+  department?: mongoose.Types.ObjectId | any;
+  requestedAt?: Date;
+  decidedBy?: mongoose.Types.ObjectId | any;
+  decidedAt?: Date;
+  comments?: string;
+  /** Why no decision is needed, for `not_applicable`. */
+  reason?: string;
+}
+
+/**
+ * A supplier's question on the RFQ and procurement's answer. An answer marked
+ * `shared` is shown to every invited supplier, without naming who asked.
+ */
+export interface IRfqClarification {
+  _id?: mongoose.Types.ObjectId | any;
+  supplier: mongoose.Types.ObjectId | any;
+  askedBy?: mongoose.Types.ObjectId | any;
+  topic: ClarificationTopic;
+  /** The RFQ line the question is about; absent when it is about the RFQ as a whole. */
+  rfqLineId?: mongoose.Types.ObjectId | any;
+  question: string;
+  askedAt: Date;
+  answer?: string;
+  answeredBy?: mongoose.Types.ObjectId | any;
+  answeredAt?: Date;
+  shared: boolean;
+}
+
+/**
  * Per-line award record. Enables splitting a single RFQ across suppliers: each
  * RFQ line can be awarded to a different supplier's quotation, tracked and
  * authorized independently (selection + PM authorization + waiver per line).
@@ -111,6 +156,8 @@ export interface ILineAward {
   awardedSupplier?: mongoose.Types.ObjectId | any;
   awardedUnitPrice?: number;
   hodSelection?: { by?: mongoose.Types.ObjectId | any; justification?: string; at?: Date };
+  /** The requesting department head's decision on this line's selection. */
+  deptHodApproval?: IDeptHodQuotationApproval;
   pmAuthorization?: { by?: mongoose.Types.ObjectId | any; at?: Date };
   waiver?: {
     waived: boolean;
@@ -142,7 +189,11 @@ export interface IRFQ extends Document {
   selectedQuotation?: mongoose.Types.ObjectId | any;
   quotationWaiver?: IQuotationWaiver;
   hodSelection?: IHodQuotationSelection;
+  /** The requesting department head's decision on the selected quotation (whole-quotation awards). */
+  deptHodApproval?: IDeptHodQuotationApproval;
   pmAuthorization?: IPmQuotationAuthorization;
+  /** Suppliers' questions and procurement's answers. */
+  clarifications: IRfqClarification[];
   /** Per-line award map for split (multi-supplier) awarding. Empty for the
    *  legacy whole-quotation path. */
   lineAwards: ILineAward[];
@@ -199,6 +250,33 @@ const RFQItemSchema = new Schema<IRFQItem>({
     }, { _id: false })],
     default: undefined
   }
+});
+
+const DeptHodQuotationApprovalSchema = new Schema<IDeptHodQuotationApproval>(
+  {
+    status: { type: String, enum: [...DEPT_HOD_QUOTATION_STATUSES], required: true },
+    quotation: { type: mongoose.Schema.Types.ObjectId, ref: 'Quotation' },
+    department: { type: mongoose.Schema.Types.ObjectId, ref: 'Department' },
+    requestedAt: Date,
+    decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    decidedAt: Date,
+    comments: { type: String, trim: true },
+    reason: { type: String, trim: true }
+  },
+  { _id: false }
+);
+
+const RfqClarificationSchema = new Schema<IRfqClarification>({
+  supplier: { type: mongoose.Schema.Types.ObjectId, ref: 'SupplierProfile', required: true },
+  askedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  topic: { type: String, enum: [...CLARIFICATION_TOPICS], default: 'specification' },
+  rfqLineId: { type: mongoose.Schema.Types.ObjectId },
+  question: { type: String, required: true, trim: true },
+  askedAt: { type: Date, default: Date.now },
+  answer: { type: String, trim: true },
+  answeredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  answeredAt: Date,
+  shared: { type: Boolean, default: true }
 });
 
 const InvitedSupplierSchema = new Schema<IInvitedSupplier>({
@@ -295,11 +373,13 @@ const RFQSchema = new Schema<IRFQ>({
     approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     approvedAt: Date
   },
+  deptHodApproval: { type: DeptHodQuotationApprovalSchema, default: undefined },
   pmAuthorization: {
     quotation: { type: mongoose.Schema.Types.ObjectId, ref: 'Quotation' },
     authorizedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     authorizedAt: Date
   },
+  clarifications: { type: [RfqClarificationSchema], default: [] },
   splitAward: {
     type: Boolean,
     default: false
@@ -322,6 +402,7 @@ const RFQSchema = new Schema<IRFQ>({
         justification: String,
         at: Date
       },
+      deptHodApproval: { type: DeptHodQuotationApprovalSchema, default: undefined },
       pmAuthorization: {
         by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
         at: Date

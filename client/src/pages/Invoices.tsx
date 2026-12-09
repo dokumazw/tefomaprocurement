@@ -12,6 +12,8 @@ import Pagination from '../components/Pagination';
 import TableSkeleton from '../components/TableSkeleton';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagination';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { CreditDueNote, invoiceCreditDue } from '../components/PaymentBasisFields';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 const statusColors: Record<string, string> = {
   submitted: 'bg-blue-100 text-blue-700',
@@ -100,7 +102,7 @@ export default function Invoices() {
         />
       </div>
 
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -119,12 +121,25 @@ export default function Invoices() {
             <tbody><tr><td colSpan={7} className="text-center py-12 text-gray-500">No invoices found</td></tr></tbody>
           ) : (
             <tbody>
-              {invoices.map((inv) => (
+              {invoices.map((inv) => {
+                // On a credit order: the invoice date plus the order's credit days.
+                const creditDue = invoiceCreditDue(inv);
+                return (
                 <tr key={inv._id} className="odd:bg-white even:bg-primary/[0.035] hover:bg-primary/[0.07] transition-colors">
                   <td className="py-2 px-3 border-b border-gray-100 font-medium">{inv.invoiceNumber}</td>
                   <td className="py-2 px-3 border-b border-gray-100">{inv.purchaseOrder?.poNumber || '—'}</td>
                   <td className="py-2 px-3 border-b border-gray-100">{inv.supplier?.companyName || '—'}</td>
-                  <td className="py-2 px-3 border-b border-gray-100">{formatCurrency(inv.totalAmount, inv.currency || getCurrentSbuCurrency())}</td>
+                  <td className="py-2 px-3 border-b border-gray-100">
+                    {formatCurrency(inv.totalAmount, inv.currency || getCurrentSbuCurrency())}
+                    {creditDue && (
+                      <CreditDueNote
+                        dueDate={creditDue.dueDate}
+                        daysOverdue={creditDue.daysOverdue}
+                        settled={!creditDue.owed}
+                        className="block text-xs"
+                      />
+                    )}
+                  </td>
                   <td className="py-2 px-3 border-b border-gray-100">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[inv.status] || 'bg-gray-100'}`}>
                       {formatStatus(inv.status)}
@@ -141,7 +156,8 @@ export default function Invoices() {
                     <ViewButton size="xs" showIcon={false} onClick={() => navigate(`/app/invoices/${inv._id}`)} />
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           )}
         </table>
@@ -154,7 +170,7 @@ export default function Invoices() {
           onPageSizeChange={(s) => { setLimit(s); setPage(1); }}
           itemLabel="invoices"
         />}
-      </div>
+      </ResponsiveTable>
     </div>
   );
 }

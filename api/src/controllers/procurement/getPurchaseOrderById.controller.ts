@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { PurchaseOrder } from '../../models/index.js';
+import { creditPaymentDue } from '../../services/purchaseOrderFinancials.service.js';
 
 const getPurchaseOrderById = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -17,7 +18,8 @@ const getPurchaseOrderById = async (req: Request, res: Response): Promise<any> =
       // this select and send the whole requisition, items and history.
       .populate({
         path: 'purchaseRequisition',
-        select: 'requisitionNumber title department',
+        // createdAt: the approval timing card runs from the request being raised.
+        select: 'requisitionNumber title department createdAt',
         populate: {
           path: 'department',
           select: 'name code'
@@ -34,7 +36,8 @@ const getPurchaseOrderById = async (req: Request, res: Response): Promise<any> =
 
     res.status(200).json({
       success: true,
-      data: order
+      // When payment falls due on a credit order; null when nothing is due.
+      data: { ...order, creditPaymentDue: await creditPaymentDue(order) }
     });
   } catch (error: any) {
     console.error('Get purchase order by ID error:', error);

@@ -6,6 +6,8 @@ import { Clock, Loader2, PartyPopper, Send } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import FactsCard from '../../components/supplier/FactsCard';
 import { SubmitQuotationDrawer } from '../../components/QuotationForm';
+import SupplierRfqClarifications from '../../components/supplier/SupplierRfqClarifications';
+import ResponsiveTable from '../../components/ResponsiveTable';
 
 export default function SupplierRFQDetail() {
   const { id } = useParams();
@@ -163,7 +165,7 @@ export default function SupplierRFQDetail() {
 
         <div className={rfq.description ? 'border-t border-gray-100 pt-4' : ''}>
           <h3 className="text-sm font-semibold text-gray-900 mb-3">Items required</h3>
-          <div className="overflow-x-auto">
+          <ResponsiveTable>
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr>
@@ -184,7 +186,7 @@ export default function SupplierRFQDetail() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
 
         {rfq.deliveryRequirements && (
@@ -201,6 +203,8 @@ export default function SupplierRFQDetail() {
           </div>
         )}
       </div>
+
+      <SupplierRfqClarifications rfqId={rfq._id} className="mt-5" />
 
       <SubmitQuotationDrawer
         isOpen={quoteOpen}

@@ -8,7 +8,6 @@ export type NotificationType =
   | 'requisition_accepted'
   | 'requisition_updated'
   | 'requisition_rejected_procurement'
-  | 'requisition_cancelled'
   | 'rfq_published'
   | 'quotation_submitted'
   | 'quotation_accepted'
@@ -29,6 +28,25 @@ export type NotificationType =
   | 'stock_issued'
   | 'low_stock'
   | 'rfq_deadline_approaching'
+  | 'requisition_cancelled'
+  | 'requisition_approval_reminder'
+  | 'requisition_cancel_warning'
+  | 'requisition_auto_cancelled'
+  | 'petty_cash_marked'
+  | 'petty_cash_recorded'
+  | 'spec_flag_raised'
+  | 'spec_flag_resolved'
+  | 'rfq_clarification_asked'
+  | 'rfq_clarification_answered'
+  | 'quotation_hod_approval_required'
+  | 'quotation_hod_approved'
+  | 'quotation_hod_rejected'
+  | 'supplier_contract_expiring'
+  | 'supplier_contract_expired'
+  | 'goods_partially_received'
+  | 'goods_returned'
+  | 'goods_return_overdue'
+  | 'po_payment_due'
   | 'supplier_added'
   | 'supplier_approved'
   | 'supplier_status_change'
@@ -79,7 +97,6 @@ const NotificationSchema = new Schema<INotification>({
       'requisition_accepted',
       'requisition_updated',
       'requisition_rejected_procurement',
-      'requisition_cancelled',
       'rfq_published',
       'quotation_submitted',
       'quotation_accepted',
@@ -100,6 +117,27 @@ const NotificationSchema = new Schema<INotification>({
       'stock_issued',
       'low_stock',
       'rfq_deadline_approaching',
+      // Was sent by the cancel controllers but missing here, so every
+      // cancellation notice failed validation and was never delivered.
+      'requisition_cancelled',
+      'requisition_approval_reminder',
+      'requisition_cancel_warning',
+      'requisition_auto_cancelled',
+      'petty_cash_marked',
+      'petty_cash_recorded',
+      'spec_flag_raised',
+      'spec_flag_resolved',
+      'rfq_clarification_asked',
+      'rfq_clarification_answered',
+      'quotation_hod_approval_required',
+      'quotation_hod_approved',
+      'quotation_hod_rejected',
+      'supplier_contract_expiring',
+      'supplier_contract_expired',
+      'goods_partially_received',
+      'goods_returned',
+      'goods_return_overdue',
+      'po_payment_due',
       'supplier_added',
       'supplier_approved',
       'supplier_status_change',

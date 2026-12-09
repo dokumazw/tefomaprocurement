@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { PurchaseOrder } from '../../models/index.js';
+import { applyPaymentFilter, withCreditPaymentDue } from '../../services/purchaseOrderFinancials.service.js';
 
 const getPurchaseOrders = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -12,12 +13,14 @@ const getPurchaseOrders = async (req: Request, res: Response): Promise<any> => {
     if (search) {
       query.poNumber = { $regex: search, $options: 'i' };
     }
+    // ?payment=credit | cash | not_stated | credit_unpaid (delivered on credit, not fully paid)
+    applyPaymentFilter(query, req.query.payment);
 
     const skip = (page - 1) * limit;
 
     const [orders, total] = await Promise.all([
       PurchaseOrder.find(query)
-        .select('poNumber status financeApproved cooApproved financeApprovedBy cooApprovedBy financeApprovedAt cooApprovedAt supplier createdBy quotation items totalAmount expectedDeliveryDate createdAt')
+        .select('poNumber status financeApproved cooApproved financeApprovedBy cooApprovedBy financeApprovedAt cooApprovedAt supplier createdBy quotation items totalAmount expectedDeliveryDate createdAt paymentBasis creditDays totalInvoiced totalPaid')
         .populate('supplier', 'companyName')
         .populate('createdBy', 'firstName lastName')
         .populate('quotation', 'quotationNumber currency')
@@ -31,7 +34,8 @@ const getPurchaseOrders = async (req: Request, res: Response): Promise<any> => {
 
     res.status(200).json({
       success: true,
-      data: orders,
+      // Each row says when payment falls due on a credit order (creditPaymentDue).
+      data: await withCreditPaymentDue(orders),
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),

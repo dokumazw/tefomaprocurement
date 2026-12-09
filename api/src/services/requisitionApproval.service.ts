@@ -6,6 +6,7 @@ import { enrichRequisitionItemsWithAvailability } from './inventoryAvailability.
 import { canFullyFulfillFromStock, processRequisitionAgainstStock } from './storesRequisitionProcess.service.js';
 import { checkRequisitionAgainstBudget } from './budget.service.js';
 import { canActOnDepartment } from '../lib/departmentScope.js';
+import { flagLinesWithoutSpecification } from './specFlag.service.js';
 
 type BudgetCheck = Awaited<ReturnType<typeof checkRequisitionAgainstBudget>> | null;
 
@@ -242,6 +243,10 @@ export async function submitRequisitionForApproval(requisition: any, req: Reques
         ? `Submitted for Department Head approval. OVER BUDGET: ${budgetCheck.message}`
         : 'Submitted for Department Head approval'
   });
+  // A fresh wait: reminders and warnings from an earlier submission no longer count.
+  requisition.approvalDeadline = undefined;
+  // Lines a supplier could not quote from are flagged, never refused; saved below.
+  flagLinesWithoutSpecification(requisition);
 
   if (headSubmits) {
     requisition.status = 'pending_hod';

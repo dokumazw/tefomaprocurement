@@ -11,6 +11,10 @@ import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagi
 import Tabs from '../components/Tabs';
 import StoresReviewedList from '../components/StoresReviewedList';
 import StoresReviewDrawer, { allLinesIssued, linesNeedingCategory, type SendTo } from '../components/StoresReviewDrawer';
+import WaitingBadge from '../components/WaitingBadge';
+import SpecFlagBadge from '../components/SpecFlagBadge';
+import SpecFlagRaiseModal from '../components/SpecFlagRaiseModal';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 export default function StoresPrReview() {
   const { showToast } = useToast();
@@ -26,6 +30,8 @@ export default function StoresPrReview() {
   const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [pagination, setPagination] = useState(emptyPagination());
   const [tab, setTab] = useState<'review' | 'sent'>('review');
+  // The IR stores is asking the requester to say more about, if any.
+  const [askingFor, setAskingFor] = useState<any>(null);
 
   useEffect(() => {
     if (tab === 'review') load();
@@ -144,7 +150,7 @@ export default function StoresPrReview() {
         <StoresReviewedList />
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <ResponsiveTable>
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr>
@@ -171,13 +177,17 @@ export default function StoresPrReview() {
                   return (
                     <tr key={pr._id} className="odd:bg-white even:bg-primary/[0.035] hover:bg-primary/[0.07] transition-colors">
                       <td className="py-2 px-3 border-b border-gray-100 font-mono text-xs font-medium whitespace-nowrap">{pr.requisitionNumber}</td>
-                      <td className="py-2 px-3 border-b border-gray-100">{pr.title}</td>
+                      <td className="py-2 px-3 border-b border-gray-100">
+                        {pr.title}
+                        <SpecFlagBadge show={pr.specIncomplete} className="ml-1.5" />
+                      </td>
                       <td className="py-2 px-3 border-b border-gray-100">{pr.department?.name || '—'}</td>
                       <td className="py-2 px-3 border-b border-gray-100 whitespace-nowrap">
                         {pr.requestedBy ? `${pr.requestedBy.firstName} ${pr.requestedBy.lastName}` : '—'}
                       </td>
                       <td className="py-2 px-3 border-b border-gray-100 whitespace-nowrap">
                         {new Date(pr.createdAt).toLocaleDateString('en-ZA')}
+                        <WaitingBadge requisition={pr} className="mt-1 flex w-fit" />
                       </td>
                       <td className="py-2 px-3 border-b border-gray-100 text-center">{pr.items?.length || 0}</td>
                       <td className="py-2 px-3 border-b border-gray-100 whitespace-nowrap">
@@ -197,6 +207,13 @@ export default function StoresPrReview() {
                         >
                           Review
                         </button>
+                        {/* Stores may not open other departments' requisition pages, so it asks from here. */}
+                        <button
+                          onClick={() => setAskingFor(pr)}
+                          className="ml-1.5 px-2 py-1 text-xs font-medium border border-gray-300 rounded text-gray-700 hover:bg-gray-50 transition-colors whitespace-nowrap"
+                        >
+                          Ask for detail
+                        </button>
                       </td>
                     </tr>
                   );
@@ -204,7 +221,7 @@ export default function StoresPrReview() {
               </tbody>
               )}
             </table>
-          </div>
+          </ResponsiveTable>
           {!loading && <Pagination
             page={page}
             pages={pagination.pages}
@@ -226,6 +243,15 @@ export default function StoresPrReview() {
           acting={acting}
         />
       )}
+
+      <SpecFlagRaiseModal
+        isOpen={!!askingFor}
+        onClose={() => setAskingFor(null)}
+        requisitionId={askingFor?._id || ''}
+        requisitionNumber={askingFor?.requisitionNumber}
+        lines={askingFor?.items || []}
+        onRaised={load}
+      />
     </div>
   );
 }

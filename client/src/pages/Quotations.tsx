@@ -31,6 +31,7 @@ import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { todayKey, validatePurchaseOrder, validateQuotationRejection } from '@fossil/shared';
 import FieldError from '../components/FieldError';
 import { useFormValidation } from '../lib/useFormValidation';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 const statusColors: any = {
   draft: 'bg-gray-100 text-gray-700',
@@ -290,7 +291,7 @@ export default function Quotations() {
 
       {/* Quotations Table */}
       <div>
-        <div className="overflow-x-auto">
+        <ResponsiveTable>
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr>
@@ -366,7 +367,7 @@ export default function Quotations() {
               </tbody>
             )}
           </table>
-        </div>
+        </ResponsiveTable>
         {!loading && <Pagination
           page={page}
           pages={pagination.pages}

@@ -13,6 +13,7 @@ import { SubmitInvoiceDrawer } from '../../components/InvoiceForm';
 import ViewButton from '../../components/ViewButton';
 import Modal from '../../components/Modal';
 import FactsCard from '../../components/supplier/FactsCard';
+import ResponsiveTable from '../../components/ResponsiveTable';
 
 const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-ZA') : '—');
 
@@ -106,7 +107,7 @@ export default function MyInvoices() {
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -146,7 +147,7 @@ export default function MyInvoices() {
             </tbody>
           )}
         </table>
-      </div>
+      </ResponsiveTable>
       {!loading && <Pagination
         page={page}
         pages={pagination.pages}

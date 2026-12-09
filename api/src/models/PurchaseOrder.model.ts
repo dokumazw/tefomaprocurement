@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Document } from 'mongoose';
-import { SUPPORTED_CURRENCY_CODES } from '@fossil/shared';
+import { CREDIT_DAYS_MAX, CREDIT_DAYS_MIN, PAYMENT_BASES, SUPPORTED_CURRENCY_CODES } from '@fossil/shared';
 import { nextNumber } from '../services/numbering.service.js';
 import { currentBaseCurrency } from '../tenancy/sbuContext.js';
 
@@ -50,6 +50,23 @@ export interface IPurchaseOrder extends Document {
   };
   expectedDeliveryDate?: Date;
   paymentTerms?: string;
+  /**
+   * How the order is paid: 'cash' or 'credit'. Optional. Unset on orders raised
+   * before the field existed and on ones nobody marked; read those as "Not
+   * stated". It never gates a step. Separate from `paymentTerms`, which stays
+   * the supplier's free text copied from the quotation.
+   */
+  paymentBasis?: 'cash' | 'credit';
+  /**
+   * Credit period in whole days (1 to 365). Set only when `paymentBasis` is
+   * 'credit'. Payment falls due this many days after the invoice date, or after
+   * the day the goods were fully received while nothing is invoiced. No due date
+   * is stored: creditPaymentDue in purchaseOrderFinancials.service works it
+   * out on read. "Delivered on credit and not yet fully paid" is
+   * creditDeliveredUnpaidFilter in the same file, read from these two fields
+   * with `status`, `totalAmount` and `totalPaid`.
+   */
+  creditDays?: number;
   termsAndConditions?: string;
   status: 'draft' | 'pending_hod' | 'pending_dept_hod' | 'pending_proc_hod' | 'pending_finance' | 'pending_coo' | 'pending_approvals' | 'approved' | 'rejected' | 'issued' | 'partially_received' | 'completed' | 'cancelled';
   // Requesting-department HOD approval (first step).
@@ -197,6 +214,16 @@ const PurchaseOrderSchema = new Schema<IPurchaseOrder>({
   },
   expectedDeliveryDate: Date,
   paymentTerms: String,
+  // No default: an order with no basis is "Not stated", not cash.
+  paymentBasis: {
+    type: String,
+    enum: [...PAYMENT_BASES]
+  },
+  creditDays: {
+    type: Number,
+    min: CREDIT_DAYS_MIN,
+    max: CREDIT_DAYS_MAX
+  },
   termsAndConditions: String,
   status: {
     type: String,

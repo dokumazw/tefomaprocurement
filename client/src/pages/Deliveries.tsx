@@ -27,6 +27,12 @@ import Pagination from '../components/Pagination';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagination';
 import { FormSteps, FormStepNav } from '../components/FormSteps';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { goodsReturnBalance } from '@fossil/shared';
+import GoodsReturnMarker from '../components/goodsReturns/GoodsReturnMarker';
+import GoodsReturnsPanel from '../components/goodsReturns/GoodsReturnsPanel';
+import GoodsReturnsRegister from '../components/goodsReturns/GoodsReturnsRegister';
+import RecordGoodsReturnDrawer from '../components/goodsReturns/RecordGoodsReturnDrawer';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 const statusColors: any = {
   pending: 'bg-yellow-100 text-yellow-700',
@@ -111,6 +117,11 @@ export default function Deliveries() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [pagination, setPagination] = useState(emptyPagination());
+  // Rejected goods going back to the supplier: the list shown, the voucher
+  // being returned, and a tick that makes the returns list read again.
+  const [deliveriesView, setDeliveriesView] = useState<'deliveries' | 'returns'>('deliveries');
+  const [returningDelivery, setReturningDelivery] = useState<any>(null);
+  const [returnsRefresh, setReturnsRefresh] = useState(0);
 
   /**
    * The GRV as sent, for the rows given. The form checks every row, so its
@@ -417,6 +428,15 @@ export default function Deliveries() {
     }
   };
 
+  /** After a return: read both lists again, and show it on the voucher if it is open. */
+  const handleReturnSaved = (row: any) => {
+    fetchData();
+    setReturnsRefresh((tick) => tick + 1);
+    if (row && selectedDelivery && String(selectedDelivery._id) === String(row._id)) {
+      setSelectedDelivery((prev: any) => (prev ? { ...prev, returns: row.returns } : prev));
+    }
+  };
+
   return (
     <div className="p-8">
       <PageHeader
@@ -463,8 +483,22 @@ export default function Deliveries() {
         </div>
       )}
 
+      {/* All deliveries, or just the rejected goods going back */}
+      <div className="mb-4 inline-flex gap-1 p-1 bg-gray-100 rounded-xl">
+        {([['deliveries', 'Deliveries'], ['returns', 'Returns to supplier']] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setDeliveriesView(value)}
+            className={`px-4 py-1.5 text-sm font-medium rounded-lg ${deliveriesView === value ? 'bg-white text-primary shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* Search */}
-      <div className="mb-4 flex md:justify-end">
+      <div className={`mb-4 md:justify-end ${deliveriesView === 'returns' ? 'hidden' : 'flex'}`}>
         <div className="relative w-full sm:w-52">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
@@ -478,12 +512,12 @@ export default function Deliveries() {
       </div>
 
       {/* Deliveries List */}
-      <div>
+      <div hidden={deliveriesView === 'returns'}>
         <div className="px-4 py-3 border-b border-gray-100">
           <h2 className="font-semibold text-gray-900">Recent Deliveries</h2>
         </div>
         
-          <div className="overflow-x-auto">
+          <ResponsiveTable>
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr>
@@ -534,6 +568,7 @@ export default function Deliveries() {
                       <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusColors[delivery.status] || statusColors.received}`}>
                         {formatStatus(delivery.status)}
                       </span>
+                      <GoodsReturnMarker delivery={delivery} className="ml-1.5" />
                     </td>
                     <td className="py-2 px-3 border-b border-gray-100 whitespace-nowrap">
                       <span className="text-gray-600">{delivery.items?.length || 0} items</span>
@@ -575,6 +610,14 @@ export default function Deliveries() {
                             Print
                           </button>
                         )}
+                        {goodsReturnBalance(delivery).outstanding > 0 && (
+                          <button
+                            onClick={() => setReturningDelivery(delivery)}
+                            className="px-2 py-1 text-xs font-medium border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition-colors whitespace-nowrap"
+                          >
+                            Record return
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -582,7 +625,7 @@ export default function Deliveries() {
               </tbody>
               )}
             </table>
-          </div>
+          </ResponsiveTable>
           {!loading && <Pagination
             page={page}
             pages={pagination.pages}
@@ -593,6 +636,10 @@ export default function Deliveries() {
             itemLabel="deliveries"
           />}
       </div>
+
+      {deliveriesView === 'returns' && (
+        <GoodsReturnsRegister onRecord={setReturningDelivery} refreshKey={returnsRefresh} />
+      )}
 
       {/* Receive drawer — one step per part of the paper GRV */}
       <Drawer
@@ -675,7 +722,7 @@ export default function Deliveries() {
                     Record the driver or supplier representative who physically handed over the goods.
                     This is printed on the GRV for signature.
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">
                         Full name <span className="text-red-500">*</span>
@@ -825,7 +872,7 @@ export default function Deliveries() {
                     (procedure clause 6.6.2). Leave blank if nobody attended — the GRV then prints an
                     empty block to sign by hand.
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">Full name</label>
                       <input
@@ -862,7 +909,7 @@ export default function Deliveries() {
                 {/* Clause 6.8.5 — functional witnesses */}
                 <div className="border border-gray-200 rounded-xl p-4">
                   <p className="text-sm font-medium text-gray-700 mb-3">Witnesses present (§ 6.8.5)</p>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {(['mt', 'security', 'sheq'] as const).map((role) => (
                       <div key={role}>
                         <label className="block text-xs font-medium text-gray-600 mb-1 uppercase">{role}</label>
@@ -1079,7 +1126,7 @@ export default function Deliveries() {
             {selectedDelivery.status !== 'pending' && (
               <div>
                 <label className="text-sm text-gray-500 mb-2 block">Signatories</label>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="border border-gray-200 rounded-xl p-3">
                     <p className="text-xs font-semibold text-primary uppercase tracking-wide">Delivered by</p>
                     <p className="text-sm text-gray-900 mt-1">
@@ -1150,6 +1197,8 @@ export default function Deliveries() {
               </div>
             </div>
 
+            <GoodsReturnsPanel delivery={selectedDelivery} onRecord={setReturningDelivery} />
+
             {canPrintGrv(selectedDelivery) && (
               <div className="flex justify-end border-t border-gray-100 pt-4">
                 <button
@@ -1215,6 +1264,13 @@ export default function Deliveries() {
           </div>
         )}
       </Modal>
+
+      <RecordGoodsReturnDrawer
+        isOpen={!!returningDelivery}
+        delivery={returningDelivery}
+        onClose={() => setReturningDelivery(null)}
+        onSaved={handleReturnSaved}
+      />
     </div>
   );
 }

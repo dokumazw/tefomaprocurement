@@ -32,7 +32,10 @@ const AuditLogSchema = new Schema<IAuditLog>({
     enum: [
       'create', 'update', 'delete', 'view',
       'login', 'logout', 'login_failed',
-      'approve', 'reject', 'submit', 'cancel',
+      'approve', 'reject', 'submit',
+      // The cancel controllers have always written this; without it here their
+      // audit entries failed validation and were lost.
+      'cancel',
       'upload', 'download',
       'status_change'
     ]

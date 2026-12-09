@@ -12,6 +12,7 @@
  */
 
 import PDFDocument from 'pdfkit';
+import { paymentBasisDocumentLine } from '@fossil/shared';
 import { drawLetterhead } from '../lib/pdfLetterhead.js';
 import { getDocumentBranding, type DocumentBranding } from './sbuSettings.service.js';
 
@@ -228,11 +229,19 @@ export function buildPurchaseOrderPdf(doc: any, po: any, branding: DocumentBrand
   totalRow('Total', money(po.totalAmount), true);
 
   // ── Terms ──
-  if (po.paymentTerms || po.notes) {
+  // "Payment: credit, 30 days" or "Payment: cash", ahead of the supplier's own
+  // wording. An order with no basis prints no such line.
+  const paymentLine = paymentBasisDocumentLine(po.paymentBasis, po.creditDays);
+  if (paymentLine || po.paymentTerms || po.notes) {
     doc.y += 10;
-    if (po.paymentTerms) {
+    if (paymentLine || po.paymentTerms) {
       doc.fontSize(9).fillColor(ACCENT).text('PAYMENT TERMS', MARGIN, doc.y);
-      doc.fontSize(9).fillColor('#111827').text(po.paymentTerms, MARGIN, doc.y + 2, { width: pageWidth });
+      if (paymentLine) {
+        doc.fontSize(9).fillColor('#111827').text(paymentLine, MARGIN, doc.y + 2, { width: pageWidth });
+      }
+      if (po.paymentTerms) {
+        doc.fontSize(9).fillColor('#111827').text(po.paymentTerms, MARGIN, doc.y + 2, { width: pageWidth });
+      }
     }
     if (po.notes) {
       doc.y += 6;

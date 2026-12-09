@@ -2,11 +2,13 @@ import type { Request, Response } from 'express';
 import { PurchaseRequisition, PurchaseOrder, Quotation, Delivery } from '../../models/index.js';
 import { buildDepartmentFilter } from '../../lib/departmentScope.js';
 import { escapeRegex } from '../../lib/regex.js';
+import { SPEC_FLAG_CLOSED_REQUISITION_STATUSES, canFlagRequisitionStatus } from '@fossil/shared';
 import { DELIVERED_TO_STORES, collectionState, storeRequisitionsByRequisition, unitsReceivedOn, type LinkedStoreRequisition } from '../../lib/requisitionLinks.js';
+import { REQUISITION_WAITING_FIELDS, requisitionWaitingSince } from '../../lib/waitingSince.js';
 
 // This feeds the requisitions table, so it returns only what a row shows or
 // acts on. Everything else comes from GET /requisitions/:id.
-const ROW_FIELDS = 'requisitionNumber title priority status createdAt requestedBy rfq items._id budgetCheck restock';
+const ROW_FIELDS = 'requisitionNumber title priority status createdAt requestedBy rfq items._id budgetCheck restock purchaseRoute pettyCash.recordedAt specIncomplete';
 const PO_FIELDS = 'poNumber status financeApproved cooApproved supplier purchaseRequisition rfq quotation items.quantityReceived';
 
 const idOf = (value: any): string | null => value?._id?.toString() || value?.toString() || null;
@@ -38,6 +40,18 @@ const getRequisitions = async (req: Request, res: Response): Promise<any> => {
 
     if (status) query.status = status;
 
+    // How it is being bought. Records from before the petty cash route carry
+    // no route and count as procurement.
+    const { route } = req.query as any;
+    if (route === 'petty_cash') query.purchaseRoute = 'petty_cash';
+    else if (route === 'procurement') query.purchaseRoute = { $ne: 'petty_cash' };
+
+    // Still waiting on detail someone asked for; finished requisitions no longer are.
+    if ((req.query as any).spec === 'incomplete') {
+      query.specIncomplete = true;
+      (query.$and ||= []).push({ status: { $nin: SPEC_FLAG_CLOSED_REQUISITION_STATUSES } });
+    }
+
     if (search && String(search).trim()) {
       const pattern = escapeRegex(String(search).trim());
       query.$or = [
@@ -51,7 +65,7 @@ const getRequisitions = async (req: Request, res: Response): Promise<any> => {
 
     const [requisitions, total] = await Promise.all([
       PurchaseRequisition.find(query)
-        .select(ROW_FIELDS)
+        .select(`${ROW_FIELDS} ${REQUISITION_WAITING_FIELDS}`)
         .sort({ createdAt: -1 })
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum)
@@ -142,6 +156,18 @@ const getRequisitions = async (req: Request, res: Response): Promise<any> => {
         restock: Boolean(r.restock),
         rfq: r.rfq ? { _id: r.rfq._id, rfqNumber: r.rfq.rfqNumber } : null
       };
+
+      // When it reached the step it is at, for the row's waiting badge.
+      row.waitingSince = requisitionWaitingSince(r);
+
+      // Bought from petty cash rather than sourced; `recordedAt` says whether its receipt is in.
+      if (r.purchaseRoute === 'petty_cash') {
+        row.purchaseRoute = r.purchaseRoute;
+        row.pettyCash = { recordedAt: r.pettyCash?.recordedAt };
+      }
+
+      // Someone asked for detail that has not been given yet.
+      if (r.specIncomplete && canFlagRequisitionStatus(r.status)) row.specIncomplete = true;
 
       // The approver is shown the overrun before approving.
       if (r.budgetCheck?.exceedsBudget) {

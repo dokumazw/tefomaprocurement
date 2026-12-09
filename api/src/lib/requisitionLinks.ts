@@ -110,7 +110,9 @@ export function collectionState(linked: LinkedStoreRequisition[] = [], unitsRece
 // What the requisition page shows of its PO. The line items stay: the
 // requisitions list reads them from here to raise a store requisition.
 const DETAIL_PO_FIELDS =
-  'poNumber status deptHodApproved procHodApproved financeApproved cooApproved purchaseRequisition rfq quotation supplier items totalAmount currency requiresCooApproval totalAmountUsd cooThresholdUsd';
+  'poNumber status deptHodApproved procHodApproved financeApproved cooApproved purchaseRequisition rfq quotation supplier items totalAmount currency requiresCooApproval totalAmountUsd cooThresholdUsd' +
+  // When the order was created and each approval given, for the approval timing card.
+  ' createdAt deptHodApprovedAt procHodApprovedAt hodApprovedAt financeApprovedAt cooApprovedAt issuedAt';
 
 export interface RequisitionOrderProgress {
   purchaseOrder: any;

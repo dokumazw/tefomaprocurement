@@ -22,6 +22,7 @@ import {
   required,
   type FieldErrors
 } from './rules.js';
+import { validatePaymentBasis } from './paymentBasis.js';
 
 /** Longest supplier reference accepted: their invoice number or delivery note number. */
 const REFERENCE_MAX = 50;
@@ -43,6 +44,10 @@ export interface PurchaseOrderInput {
   expectedDeliveryDate?: unknown;
   termsAndConditions?: unknown;
   notes?: unknown;
+  /** 'cash' or 'credit'; optional. See validation/paymentBasis.ts. */
+  paymentBasis?: unknown;
+  /** Credit period in days; needed only for a credit order. */
+  creditDays?: unknown;
   /** The quotation's lines, which the order copies. Checked only when given. */
   items?: unknown;
 }
@@ -81,6 +86,8 @@ export function validatePurchaseOrder(input: PurchaseOrderInput): FieldErrors {
   );
   v.add('termsAndConditions', maxLength(input.termsAndConditions, TEXT_LIMITS.long, 'Terms and conditions'));
   v.add('notes', maxLength(input.notes, TEXT_LIMITS.long, 'Notes'));
+  // Cash or credit is optional; a credit order must say for how many days.
+  v.merge(validatePaymentBasis(input));
 
   const items = input.items;
   if (items !== undefined && items !== null) {

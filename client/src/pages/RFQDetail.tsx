@@ -8,6 +8,8 @@ import PageHeader from '../components/PageHeader';
 import EquipmentDetailsView from '../components/EquipmentDetailsView';
 import RfqRankingPanel from '../components/RfqRankingPanel';
 import InvitedSuppliersList from '../components/InvitedSuppliersList';
+import RfqClarifications from '../components/RfqClarifications';
+import { RfqDeptHodStatus } from '../components/DeptHodStep';
 import {
   Send,
   Loader2,
@@ -222,6 +224,9 @@ export default function RFQDetail() {
         </dl>
       </section>
 
+      {/* The requesting department head's approval of the selection; renders nothing until one is made. */}
+      <div className="mb-5 empty:hidden"><RfqDeptHodStatus rfqId={rfq._id} /></div>
+
       {/* Details */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-5">
         {/* Description */}
@@ -301,6 +306,8 @@ export default function RFQDetail() {
             onViewQuotation={(quotationId) => navigate(`/app/quotations/${quotationId}`)}
           />
         )}
+
+        <RfqClarifications rfqId={rfq._id} />
 
         {/* Terms & Conditions */}
         {rfq.termsAndConditions && (

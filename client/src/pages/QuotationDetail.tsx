@@ -17,7 +17,8 @@ import PageHeader from '../components/PageHeader';
 import FieldError from '../components/FieldError';
 import { useFormValidation } from '../lib/useFormValidation';
 import EquipmentDetailsView from '../components/EquipmentDetailsView';
-import { 
+import { DeptHodStepPanel } from '../components/DeptHodStep';
+import {
   FileText, 
   CheckCircle,
   XCircle,
@@ -165,14 +166,16 @@ export default function QuotationDetail() {
     if (!selectionForm.check()) return;
     try {
       setAuthorizing(true);
-      await procurementAPI.selectQuotation(quotation.rfq._id, {
+      const res = await procurementAPI.selectQuotation(quotation.rfq._id, {
         quotationId: quotation._id,
         justification: hodJustification.trim()
       });
+      // The API names the next step: the requesting department head's approval when one applies.
       showToast(
-        isProcurementHead(user)
-          ? 'Quotation selected. A procurement officer must confirm it before you can authorize it.'
-          : 'Quotation selected. Waiting for the Head of Procurement to authorize.',
+        res?.data?.message ||
+          (isProcurementHead(user)
+            ? 'Quotation selected. A procurement officer must confirm it before you can authorize it.'
+            : 'Quotation selected. Waiting for the Head of Procurement to authorize.'),
         'success'
       );
       setHodJustification('');
@@ -512,6 +515,10 @@ export default function QuotationDetail() {
           const missingSteps: string[] = [];
           if (!c.minQuotationsMet) missingSteps.push('at least 3 quotations (or a waiver)');
           if (!c.hodSelected) missingSteps.push('procurement selection with justification');
+          // The requesting department head approves the selection before the Head of Procurement authorizes.
+          const deptHod = c.deptHod && c.deptHod.state !== 'none' ? c.deptHod : null;
+          const deptHodBlocks = Boolean(c.hodSelected && deptHod && !deptHod.satisfied);
+          if (!c.hodSelected || deptHodBlocks) missingSteps.push('requesting department head approval');
           if (!c.pmAuthorized) missingSteps.push('Head of Procurement authorization');
           return (
             <div ref={complianceRef} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 scroll-mt-6">
@@ -663,9 +670,28 @@ export default function QuotationDetail() {
                   ) : null}
                 </Step>
 
+                <Step
+                  done={Boolean(deptHod?.satisfied)}
+                  title={reqDeptName ? `Approval by the head of ${reqDeptName}` : 'Requesting department head approval'}
+                >
+                  {deptHod ? (
+                    <div className="mt-2"><DeptHodStepPanel step={deptHod} title="Department head's decision" /></div>
+                  ) : (
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      Once procurement selects this quotation, the head of the requesting department approves or rejects it.
+                    </p>
+                  )}
+                </Step>
+
                 <Step done={c.pmAuthorized} title="Head of Procurement authorization">
                   {c.pmAuthorized ? (
                     <p className="text-xs text-gray-500 mt-0.5">Authorized.</p>
+                  ) : canPmAuthorize && deptHodBlocks ? (
+                    <p className="text-xs text-amber-700 mt-0.5">
+                      {deptHod?.state === 'rejected'
+                        ? 'The department head rejected this selection. Procurement must select again before you can authorize.'
+                        : 'You can authorize once the requesting department head approves this selection.'}
+                    </p>
                   ) : canPmAuthorize && c.hodSelected && c.selectedByMe ? (
                     <p className="text-xs text-amber-700 mt-0.5">
                       You selected this quotation, so you cannot also authorize it. A procurement officer can confirm
@@ -677,7 +703,9 @@ export default function QuotationDetail() {
                           the PM may authorize directly. */}
                       {c.waived ? (
                         <p className="text-xs text-gray-500">
-                          Waiver approved — you can authorize directly without a selection.
+                          {c.hodSelected || !c.requestingDepartment
+                            ? 'Waiver approved — you can authorize directly without a selection.'
+                            : `Waiver approved. The quotation must still be selected (step 2) and approved by the head of ${reqDeptName || 'the requesting department'} before you authorize.`}
                         </p>
                       ) : !c.hodSelected ? (
                         <p className="text-xs text-amber-600">

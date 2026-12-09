@@ -1,6 +1,7 @@
 import { Quotation } from '../models/index.js';
 import type { IRFQ } from '../models/RFQ.model.js';
-import { MIN_QUOTATIONS_REQUIRED } from '@fossil/shared';
+import { MIN_QUOTATIONS_REQUIRED, deptHodStepSatisfied } from '@fossil/shared';
+import { quotationHodState } from './quotationHodApproval.service.js';
 
 export async function countSubmittedQuotations(rfqId: string): Promise<number> {
   return Quotation.countDocuments({
@@ -73,5 +74,8 @@ export function quotationFullyAuthorized(rfq: IRFQ, quotationId: string): boolea
   const selector = refId(rfq.hodSelection?.approvedBy);
   const authorizer = refId(rfq.pmAuthorization?.authorizedBy);
   const twoPeople = !selector || !authorizer || selector !== authorizer;
-  return Boolean(hodOk && pmOk && twoPeople);
+  // The requesting department head approved this quotation, or no approval
+  // applied. Awards authorized before that step existed stay valid.
+  const deptHodOk = deptHodStepSatisfied(quotationHodState(rfq, qid));
+  return Boolean(hodOk && pmOk && twoPeople && deptHodOk);
 }

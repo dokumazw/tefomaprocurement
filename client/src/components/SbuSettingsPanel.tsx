@@ -4,6 +4,8 @@ import { adminAPI } from '../lib/api';
 import { formatCurrency } from '../lib/constants';
 import { setSbuCurrency } from '../lib/sbu';
 
+const dayCount = (count: number): string => `${count} day${count === 1 ? '' : 's'}`;
+
 interface SbuSettings {
   code: string;
   name: string;
@@ -13,6 +15,14 @@ interface SbuSettings {
     cooThresholdUsd: number;
     fxRateToUsd: number | null;
     cooThresholdLocal: number | null;
+    /** Days a requisition waits for its department head before a reminder. */
+    requisitionReminderDays?: number;
+    /** Days before it is cancelled automatically; 0 means never. */
+    requisitionAutoCancelDays?: number;
+    /** Days before the cancellation that the final warning goes out. */
+    requisitionCancelWarningDays?: number;
+    /** Null when the unit sets no petty cash limit. */
+    pettyCashLimitUsd?: number | null;
   };
   branding: {
     legalName: string;
@@ -103,6 +113,42 @@ export default function SbuSettingsPanel() {
                 </p>
               )}
             </div>
+            <div>
+              <dt className="text-gray-500">Petty cash limit</dt>
+              <dd className="font-medium text-gray-900">
+                {policy?.pettyCashLimitUsd == null ? (
+                  <span className="text-gray-500 font-normal">Not set</span>
+                ) : (
+                  formatCurrency(policy.pettyCashLimitUsd, 'USD')
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">Reminder to the department head</dt>
+              <dd className="font-medium text-gray-900">
+                {policy?.requisitionReminderDays != null ? `After ${dayCount(policy.requisitionReminderDays)}` : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">Unapproved requisitions cancelled</dt>
+              <dd className="font-medium text-gray-900">
+                {policy?.requisitionAutoCancelDays == null
+                  ? '—'
+                  : policy.requisitionAutoCancelDays === 0
+                    ? 'Never'
+                    : `After ${dayCount(policy.requisitionAutoCancelDays)}`}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">Final warning before cancelling</dt>
+              <dd className="font-medium text-gray-900">
+                {policy?.requisitionAutoCancelDays === 0
+                  ? 'Not sent'
+                  : policy?.requisitionCancelWarningDays != null
+                    ? `${dayCount(policy.requisitionCancelWarningDays)} before`
+                    : '—'}
+              </dd>
+            </div>
           </dl>
 
           {settings.baseCurrency !== 'USD' && policy?.cooThresholdLocal == null && (
@@ -144,8 +190,8 @@ export default function SbuSettingsPanel() {
 
           <p className="mt-6 flex items-start gap-2 text-xs text-gray-500">
             <Info className="h-4 w-4 flex-shrink-0" />
-            These settings are read-only here. Changes to the currency, COO limit, exchange rate or
-            branding are made by group operators.
+            These settings are read-only here. Changes to the currency, COO limit, exchange rate,
+            requisition deadlines, petty cash limit or branding are made by group operators.
           </p>
         </>
       )}

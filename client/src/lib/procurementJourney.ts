@@ -162,6 +162,27 @@ function nextFor(req: any, stage: number, v: JourneyViewer): JourneyNext | null 
     case 5: {
       const awardTo = sourcing?.lines ? `/app/rfqs/${rfq._id}/award` : `/app/rfqs/${rfq._id}`;
       if (sourcing?.winner || (sourcing?.lines && sourcing.lines.awarded > 0)) {
+        // The requesting department head approves the selection before the
+        // Head of Procurement authorizes it. For a split award, only while no
+        // selected line is ready for authorization.
+        const lines = sourcing?.lines;
+        const headWaiting = lines
+          ? lines.awaitingDepartmentHead > 0 && lines.awaitingDepartmentHead + (lines.rejectedByDepartmentHead || 0) >= lines.awaitingAuthorization
+          : sourcing?.deptHod?.state === 'pending';
+        const headRejected = lines
+          ? !headWaiting && lines.rejectedByDepartmentHead > 0 && lines.rejectedByDepartmentHead >= lines.awaitingAuthorization
+          : sourcing?.deptHod?.state === 'rejected';
+        const winnerTo = lines ? awardTo : `/app/quotations/${sourcing.winner.quotationId}`;
+        if (headWaiting) {
+          return v.isDepartment
+            ? { title: 'Approve or reject the selected quotation', description: 'Procurement has chosen a supplier for this requisition.', action: { label: 'Open approvals', to: '/app/approvals' } }
+            : { title: 'Department head to approve the selected quotation', waiting: true, action: v.isProcurement ? { label: 'Review award', to: winnerTo } : undefined };
+        }
+        if (headRejected) {
+          return v.isProcurement
+            ? { title: 'Select again', description: 'The department head rejected the selected quotation. Choose again (the same quote or another).', action: { label: 'Review award', to: winnerTo } }
+            : { title: 'Procurement to select again', description: 'The department head rejected the selected quotation.', waiting: true };
+        }
         return v.isProcurementHead
           ? { title: 'Authorize the award', description: 'Procurement has selected the winning quote.', action: { label: 'Review award', to: sourcing?.lines ? awardTo : `/app/quotations/${sourcing.winner.quotationId}` } }
           : { title: 'Head of Procurement to authorize the award', waiting: true };

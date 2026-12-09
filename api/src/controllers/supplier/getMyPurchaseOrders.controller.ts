@@ -41,7 +41,7 @@ const getMyPurchaseOrders = async (req: Request, res: Response): Promise<any> =>
         .populate('quotation', 'quotationNumber currency')
         // The approval trail is read only for the supplier's own
         // acknowledgement, and is not sent on.
-        .select('poNumber items subtotal vatAmount totalAmount currency status expectedDeliveryDate issuedAt createdAt paymentTerms deliveryAddress approvalHistory')
+        .select('poNumber items subtotal vatAmount totalAmount currency status expectedDeliveryDate issuedAt createdAt paymentTerms paymentBasis creditDays deliveryAddress approvalHistory')
         .sort({ createdAt: -1, issuedAt: -1 })
         .skip(skip)
         .limit(limit),

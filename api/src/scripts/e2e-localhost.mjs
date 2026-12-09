@@ -273,6 +273,22 @@ async function main() {
   });
   step('Procurement selects winning quotation', select.status === 200);
 
+  // The requesting department's head approves procurement's selection, from
+  // their Approvals queue, before the Head of Procurement may authorize it.
+  const deptHeadToken = await login('mac@fossilzim.com');
+  const hodQueue = await api('GET', '/quotation-approvals/pending', deptHeadToken);
+  const queued = (hodQueue.data?.data || []).some((i) => i.rfqId === ctx.rfqId && i.kind === 'quotation');
+  const hodQuote = await api('PUT', `/quotation-approvals/rfqs/${ctx.rfqId}/decision`, deptHeadToken, {
+    decision: 'approve',
+    quotationId: winningQuote.id,
+    comments: 'Approved for E2E test'
+  });
+  step(
+    'ICT HOD approves selected quotation',
+    queued && hodQuote.status === 200,
+    queued ? hodQuote.data?.message : 'not in the department head\'s queue'
+  );
+
   // Authorization is the Head of Procurement's, not the officer who selected.
   const procHeadToken = await login('jb@fossilzim.com');
   const pmAuth = await api('PUT', `/procurement/rfqs/${ctx.rfqId}/authorize-quotation`, procHeadToken, {
@@ -449,7 +465,14 @@ async function main() {
   step('Reports summary has KYS metrics', typeof summary?.kysVerified === 'number' && typeof summary?.kysPending === 'number');
   step('Reports summary has score bands', Boolean(summary?.scoreBands));
   step('Registry includes kysPercent per supplier', registry.some((r) => typeof r.kysPercent === 'number'));
-  const ratedSupplier = registry.find((r) => String(r._id) === String(supplierIds[0]));
+  // The registry is paged; on a dev unit with many suppliers the rated one can
+  // be past the first page, so read on until it turns up.
+  let ratedSupplier = registry.find((r) => String(r._id) === String(supplierIds[0]));
+  const registryPages = reports.data?.pagination?.pages || 1;
+  for (let page = 2; !ratedSupplier && page <= registryPages; page++) {
+    const next = await api('GET', `/procurement/supplier-reports?limit=50&page=${page}`, procToken);
+    ratedSupplier = (next.data?.data?.registry || []).find((r) => String(r._id) === String(supplierIds[0]));
+  }
   step('Performance: evaluated supplier has overallScore', (ratedSupplier?.overallScore ?? 0) >= 3.5, `score=${ratedSupplier?.overallScore}`);
 
   const dueList = await api('GET', '/procurement/evaluations/due', procToken);

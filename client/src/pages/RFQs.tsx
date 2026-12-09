@@ -17,6 +17,8 @@ import TableSkeleton from '../components/TableSkeleton';
 import { CreateRFQDrawer } from '../components/RFQForm';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagination';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import RfqQuestionsBadge, { UnansweredQuestionsNotice, useUnansweredClarifications } from '../components/RfqQuestionsBadge';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 function sourcingDeadlineBadge(createdAt: string): { label: string; cls: string } | null {
   const ms = Date.now() - new Date(createdAt).getTime();
@@ -46,6 +48,8 @@ export default function RFQs() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [rfqs, setRFQs] = useState<any[]>([]);
+  // Supplier questions waiting for an answer, by RFQ.
+  const unanswered = useUnansweredClarifications();
   const [loading, setLoading] = useState<any>(true);
   const [searchInput, setSearch] = useState<any>('');
   // The box shows what's typed; the list is fetched once typing pauses.
@@ -167,8 +171,10 @@ export default function RFQs() {
         </div>
       </div>
 
+      <UnansweredQuestionsNotice rfqs={unanswered.rfqs} />
+
       {/* RFQ Cards */}
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -194,7 +200,7 @@ export default function RFQs() {
               {rfqs.map((rfq: any) => (
                 <tr key={rfq._id} className="odd:bg-white even:bg-primary/[0.035] hover:bg-primary/[0.07] transition-colors">
                   <td className="py-2 px-3 border-b border-gray-100 font-mono text-sm font-medium">{rfq.rfqNumber}</td>
-                  <td className="py-2 px-3 border-b border-gray-100">{rfq.title}</td>
+                  <td className="py-2 px-3 border-b border-gray-100">{rfq.title}<RfqQuestionsBadge count={unanswered.byRfq[rfq._id]} className="ml-2 align-middle" /></td>
                   <td className="py-2 px-3 border-b border-gray-100">
                     <div className="flex flex-wrap gap-1">
                       <span className={`px-2 py-0.5 rounded text-xs font-medium ${statusColors[rfq.status]}`}>
@@ -237,7 +243,7 @@ export default function RFQs() {
             </tbody>
           )}
         </table>
-      </div>
+      </ResponsiveTable>
       {!loading && <Pagination
         page={page}
         pages={pagination.pages}

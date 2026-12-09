@@ -5,7 +5,7 @@ import { createAuditLog } from '../../middleware/index.js';
 import { notifyUsersByRole } from '../../services/notification.service.js';
 import { resolveSiteId } from '../../lib/siteScope.js';
 import { checkSupplierEligibility } from '../../services/supplierEligibility.service.js';
-import { validatePurchaseOrder } from '@fossil/shared';
+import { normalisePaymentBasis, validatePurchaseOrder } from '@fossil/shared';
 import { refuseInvalid } from '../../lib/validation.js';
 
 const createPurchaseOrder = async (req: Request, res: Response): Promise<any> => {
@@ -16,12 +16,23 @@ const createPurchaseOrder = async (req: Request, res: Response): Promise<any> =>
       deliveryAddress,
       expectedDeliveryDate,
       termsAndConditions,
-      notes
+      notes,
+      paymentBasis,
+      creditDays
     } = req.body;
 
     // What was entered first, so a malformed quotation id is refused before it
     // is looked up. The lines come from the quotation and are checked once it loads.
-    const input = { quotationId, deliverToSiteId, deliveryAddress, expectedDeliveryDate, termsAndConditions, notes };
+    const input = {
+      quotationId,
+      deliverToSiteId,
+      deliveryAddress,
+      expectedDeliveryDate,
+      termsAndConditions,
+      notes,
+      paymentBasis,
+      creditDays
+    };
     if (refuseInvalid(res, validatePurchaseOrder(input))) return;
 
     const quotation = await Quotation.findById(quotationId)
@@ -125,6 +136,9 @@ const createPurchaseOrder = async (req: Request, res: Response): Promise<any> =>
       deliveryAddress: resolvedDeliveryAddress,
       expectedDeliveryDate: new Date(expectedDeliveryDate),
       paymentTerms: quotation.paymentTerms,
+      // Cash or credit, when the form said. Left unset otherwise ("Not
+      // stated"); credit days are kept only for a credit order.
+      ...normalisePaymentBasis(input),
       termsAndConditions,
       notes,
       status: 'draft',
@@ -169,7 +183,11 @@ const createPurchaseOrder = async (req: Request, res: Response): Promise<any> =>
       entityId: po._id,
       user: req.user,
       description: `Created PO: ${po.poNumber} from quotation ${quotation.quotationNumber}`,
-      newData: { poNumber: po.poNumber, totalAmount: po.totalAmount },
+      newData: {
+        poNumber: po.poNumber,
+        totalAmount: po.totalAmount,
+        ...(po.paymentBasis ? { paymentBasis: po.paymentBasis, creditDays: po.creditDays ?? null } : {})
+      },
       req
     });
 

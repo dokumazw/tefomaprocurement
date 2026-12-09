@@ -9,6 +9,7 @@ import Modal, { ConfirmModal } from './Modal';
 import RequisitionItemDrawer, { linePayload, withoutFileData, type RequisitionItem } from './RequisitionItemDrawer';
 import { FormSteps, FormStepNav } from './FormSteps';
 import FieldError from './FieldError';
+import SpecMissingNote from './SpecMissingNote';
 import { TEXT_LIMITS, hasErrors, validateRequisition, type FieldErrors } from '@fossil/shared';
 import { serverFieldErrors, useFormValidation } from '../lib/useFormValidation';
 
@@ -475,6 +476,7 @@ const RequisitionForm = forwardRef<RequisitionFormHandle, {
                 {estimatedTotal > 0 ? formatCurrency(estimatedTotal, getCurrentSbuCurrency()) : '—'}
               </span>
             </div>
+            <SpecMissingNote items={formData.items} />
             <p className="text-xs text-gray-500">
               {isHead
                 ? 'As department head, yours needs no other department approval: submitting sends it straight to Stores.'

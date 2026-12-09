@@ -12,6 +12,10 @@ import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../../lib/p
 import { formatCurrency } from '../../lib/constants';
 import { personName } from '../../lib/people';
 import { SubmitInvoiceDrawer } from '../../components/InvoiceForm';
+import GoodsReturnMarker from '../../components/goodsReturns/GoodsReturnMarker';
+import GoodsReturnsPanel from '../../components/goodsReturns/GoodsReturnsPanel';
+import SupplierGoodsReturns from '../../components/goodsReturns/SupplierGoodsReturns';
+import ResponsiveTable from '../../components/ResponsiveTable';
 
 const statusColors: any = {
   pending: 'bg-yellow-100 text-yellow-700',
@@ -138,8 +142,11 @@ export default function MyDeliveries() {
         </div>
       </div>
 
+      {/* Rejected goods waiting to be collected, and those already returned */}
+      <SupplierGoodsReturns />
+
       {/* Deliveries List */}
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -224,6 +231,7 @@ export default function MyDeliveries() {
                     <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusColors[delivery.status] || statusColors.received}`}>
                       {formatStatus(delivery.status)}
                     </span>
+                    <GoodsReturnMarker delivery={delivery} className="ml-1.5" />
                   </td>
                   <td className="py-2 px-3 border-b border-gray-100">
                     <ViewButton
@@ -235,7 +243,7 @@ export default function MyDeliveries() {
             </tbody>
           )}
         </table>
-      </div>
+      </ResponsiveTable>
       {!loading && <Pagination
         page={page}
         pages={pagination.pages}
@@ -370,6 +378,8 @@ export default function MyDeliveries() {
                 </table>
               </div>
             </div>
+
+            <GoodsReturnsPanel delivery={selectedDelivery} audience="supplier" />
 
             {selectedDelivery.notes && (
               <div className="border-t border-gray-100 pt-4">

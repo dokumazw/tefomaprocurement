@@ -208,6 +208,13 @@ async function sourcing({ prId, title, qty, price, stopAt }) {
   const winner = quotes.sort((a, b) => a.price - b.price)[0];
   const sel = await call('PUT', `/procurement/rfqs/${rfqId}/select-quotation`, buyer, { quotationId: winner.id, justification: 'Lowest compliant price and acceptable delivery (demo data)' });
   if (!sel.ok) { note(`${title} — select winner`, false, sel.data?.message || `HTTP ${sel.status}`); return; }
+  // The requesting department's head approves the selection before the Head
+  // of Procurement may authorize it (not needed when no approval applies).
+  if (sel.data?.data?.deptHodApproval?.status === 'pending') {
+    const head = await login(DEFAULT_HEAD);
+    const hodOk = await call('PUT', `/quotation-approvals/rfqs/${rfqId}/decision`, head, { decision: 'approve', quotationId: winner.id, comments: 'Approved (demo)' });
+    if (!hodOk.ok) { note(`${title} — department head approves the selection`, false, hodOk.data?.message || `HTTP ${hodOk.status}`); return; }
+  }
   const prochead = await login('prochead');
   const auth = await call('PUT', `/procurement/rfqs/${rfqId}/authorize-quotation`, prochead, { quotationId: winner.id, comments: 'Authorized (demo)' });
   if (!auth.ok) { note(`${title} — authorize`, false, auth.data?.message || `HTTP ${auth.status}`); return; }

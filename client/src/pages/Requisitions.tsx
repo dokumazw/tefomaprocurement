@@ -26,6 +26,9 @@ import FieldError from '../components/FieldError';
 import { useFormValidation } from '../lib/useFormValidation';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { OPEN_STORE_REQUISITION, requestDeliveredItems } from '../lib/collectFromStores';
+import WaitingBadge from '../components/WaitingBadge';
+import SpecFlagBadge from '../components/SpecFlagBadge';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 const priorityColors: any = {
   low: 'bg-gray-100 text-gray-600',
@@ -48,6 +51,10 @@ export default function Requisitions() {
   // already filtered (?status=draft, from the dashboard).
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState<any>(() => searchParams.get('status') || '');
+  // How it is being bought: through procurement, or from petty cash.
+  const [routeFilter, setRouteFilter] = useState<string>(() => searchParams.get('route') || '');
+  // 'incomplete': only requisitions still waiting on detail someone asked for.
+  const [specFilter, setSpecFilter] = useState<string>(() => searchParams.get('spec') || '');
   const [selectedRequisition, setSelectedRequisition] = useState<any>(null);
   const [showActionModal, setShowActionModal] = useState<any>(false);
   const [actionType, setActionType] = useState<any>(''); // 'accept' or 'reject'
@@ -157,11 +164,11 @@ export default function Requisitions() {
 
   useEffect(() => {
     setPage(1);
-  }, [searchTerm, statusFilter, viewFilter]);
+  }, [searchTerm, statusFilter, viewFilter, routeFilter, specFilter]);
 
   useEffect(() => {
     fetchRequisitions();
-  }, [page, limit, searchTerm, statusFilter, isProcurement, viewFilter]);
+  }, [page, limit, searchTerm, statusFilter, isProcurement, viewFilter, routeFilter, specFilter]);
 
   const fetchRequisitions = async () => {
     try {
@@ -172,6 +179,8 @@ export default function Requisitions() {
         params: {
           search: searchTerm,
           status: statusFilter || undefined,
+          route: routeFilter || undefined,
+          spec: specFilter || undefined,
           page,
           limit,
           ...(!isProcurement && isDeptHead ? { view: viewFilter } : {})
@@ -349,13 +358,36 @@ export default function Requisitions() {
               value={statusFilter}
               onChange={setStatusFilter}
             />
+            {!isStores && (
+              <FilterSelect
+                label="Route"
+                size="sm"
+                options={[
+                  { value: '', label: 'All' },
+                  { value: 'procurement', label: 'Procurement' },
+                  { value: 'petty_cash', label: 'Petty cash' }
+                ]}
+                value={routeFilter}
+                onChange={setRouteFilter}
+              />
+            )}
+            <FilterSelect
+              label="Specification"
+              size="sm"
+              options={[
+                { value: '', label: 'All' },
+                { value: 'incomplete', label: 'Needs specification' }
+              ]}
+              value={specFilter}
+              onChange={setSpecFilter}
+            />
           </div>
         </div>
       </div>
 
       {/* Requisitions List */}
       <div>
-        <div className="overflow-x-auto">
+        <ResponsiveTable>
           <table className="w-full text-sm border-collapse">
               <thead>
                 <tr>
@@ -390,6 +422,11 @@ export default function Requisitions() {
                           Restock
                         </span>
                       )}
+                      {req.purchaseRoute === 'petty_cash' && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-amber-50 text-amber-700 align-middle">
+                          Petty cash
+                        </span>
+                      )}
                       <p className="text-xs text-gray-400 mt-0.5">{new Date(req.createdAt).toLocaleDateString('en-ZA')}</p>
                     </td>
                     <td className="py-2.5 px-3 border-b border-gray-100 align-top">
@@ -403,6 +440,7 @@ export default function Requisitions() {
                             {req.priority}
                           </span>
                         )}
+                        <SpecFlagBadge show={req.specIncomplete} className="shrink-0" />
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5 truncate max-w-[22rem]">
                         {[
@@ -435,6 +473,7 @@ export default function Requisitions() {
                           </span>
                         );
                       })()}
+                      <WaitingBadge requisition={req} className="mt-1 flex w-fit" />
                     </td>
                     <td className="py-2.5 px-3 border-b border-gray-100 align-top">
                       <div className="flex items-center justify-end gap-2">
@@ -514,7 +553,8 @@ export default function Requisitions() {
                           </>
                         )}
 
-                        {isProcurement && req.status === 'accepted' && (
+                        {/* A petty cash requisition is bought, not sourced. */}
+                        {isProcurement && req.status === 'accepted' && req.purchaseRoute !== 'petty_cash' && (
                           <button
                             onClick={() => setRfqFor(req._id)}
                             className="px-2 py-1 text-xs bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors whitespace-nowrap"
@@ -545,7 +585,7 @@ export default function Requisitions() {
               </tbody>
               )}
           </table>
-        </div>
+        </ResponsiveTable>
         {!loading && <Pagination
           page={page}
           pages={pagination.pages}

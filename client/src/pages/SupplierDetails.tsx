@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
 import Tabs from '../components/Tabs';
 import KysDocuments from '../components/KysDocuments';
+import SupplierContracts from '../components/contracts/SupplierContracts';
 import { requiredDocumentTypesForTier } from '../components/supplier/kysRequirements';
 import {
   KYS_CHECKLIST_ITEMS,
@@ -626,6 +627,7 @@ export default function SupplierDetails() {
     { value: 'directors', label: 'Directors', count: directorCount },
     { value: 'references', label: 'References', count: referenceCount },
     { value: 'documents', label: 'Documents', count: checklistDocuments.length },
+    { value: 'contracts', label: 'Contracts' },
     { value: 'vetting', label: 'Vetting' },
     { value: 'performance', label: 'Performance', count: evaluations.length }
   ];
@@ -1162,6 +1164,10 @@ export default function SupplierDetails() {
               No supplier evaluations captured yet.
             </p>
           )
+        )}
+
+        {tab === 'contracts' && (
+          <SupplierContracts supplierId={supplierId} supplierName={supplier.companyName} />
         )}
       </section>
 

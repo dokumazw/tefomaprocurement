@@ -8,14 +8,15 @@ import Drawer from './Drawer';
 import { ConfirmModal } from './Modal';
 import { FormSteps, FormStepNav } from './FormSteps';
 import { Loader2, Search } from 'lucide-react';
-import { todayKey, validatePurchaseOrder, type PurchaseOrderInput } from '@fossil/shared';
+import { paymentBasisLabel, todayKey, validatePurchaseOrder, type PurchaseOrderInput } from '@fossil/shared';
 import FieldError from './FieldError';
+import PaymentBasisFields from './PaymentBasisFields';
 import { serverFieldErrors, useFormValidation } from '../lib/useFormValidation';
 
 const PICK_STEP = { label: 'Quotation', description: 'Which accepted quote to order' };
 const ORDER_STEPS = [
   { label: 'Delivery', description: 'Where and when' },
-  { label: 'Terms', description: 'Terms and notes' },
+  { label: 'Terms', description: 'Payment, terms and notes' },
   { label: 'Review', description: 'Check, then create' }
 ];
 
@@ -26,13 +27,19 @@ type OrderFields = {
   expectedDeliveryDate: string;
   termsAndConditions: string;
   notes: string;
+  /** 'cash', 'credit', or '' when the order does not say. */
+  paymentBasis: string;
+  /** As typed; read only for a credit order. */
+  creditDays: string;
 };
 
 const EMPTY_FIELDS: OrderFields = {
   deliveryAddress: { street: '', city: '', province: '', postalCode: '' },
   expectedDeliveryDate: '',
   termsAndConditions: '',
-  notes: ''
+  notes: '',
+  paymentBasis: '',
+  creditDays: ''
 };
 
 /** Delivery, terms and notes start from the quotation and its site, so the order needs little typing. */
@@ -50,7 +57,11 @@ function fieldsFromQuotation(quotation: any): OrderFields {
       ? new Date(Date.now() + quotation.deliveryPeriod * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
       : '',
     termsAndConditions: quotation.paymentTerms || '',
-    notes: quotation.notes || ''
+    notes: quotation.notes || '',
+    // Cash or credit is for the officer to say; it is not guessed from the
+    // supplier's wording.
+    paymentBasis: '',
+    creditDays: ''
   };
 }
 
@@ -102,7 +113,7 @@ const PurchaseOrderForm = forwardRef<PurchaseOrderFormHandle, {
   /** The step that shows a field, so a problem can be brought into view. */
   const stepOfField = (field: string) => {
     if (field === 'quotationId') return 0;
-    if (field === 'termsAndConditions' || field === 'notes') return first + 1;
+    if (['termsAndConditions', 'notes', 'paymentBasis', 'creditDays'].includes(field)) return first + 1;
     if (field === 'items' || field.startsWith('items.')) return first + 2;
     return first;
   };
@@ -372,6 +383,12 @@ const PurchaseOrderForm = forwardRef<PurchaseOrderFormHandle, {
 
         {step === first + 1 && (
           <div className="space-y-4">
+            <PaymentBasisFields
+              values={{ paymentBasis: fields.paymentBasis, creditDays: fields.creditDays }}
+              onChange={(payment) => setFields({ ...fields, ...payment })}
+              errors={validation.errors}
+              invalid={validation.invalid}
+            />
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Terms & Conditions</label>
               <textarea
@@ -440,6 +457,10 @@ const PurchaseOrderForm = forwardRef<PurchaseOrderFormHandle, {
                 </p>
               </div>
               <div>
+                <p className="text-xs text-gray-500 mb-0.5">Payment</p>
+                <p className="font-medium text-gray-900">{paymentBasisLabel(fields.paymentBasis, fields.creditDays)}</p>
+              </div>
+              <div className="col-span-2">
                 <p className="text-xs text-gray-500 mb-0.5">Notes</p>
                 <p className="font-medium text-gray-900 whitespace-pre-line">{fields.notes || '—'}</p>
               </div>

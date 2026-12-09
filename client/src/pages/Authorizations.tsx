@@ -7,6 +7,9 @@ import TableSkeleton from '../components/TableSkeleton';
 import { CheckCircle, Clock, Layers, FileText } from 'lucide-react';
 import { formatCurrency } from '../lib/constants';
 import { getCurrentSbuCurrency } from '../lib/sbu';
+import { DeptHodStepPill } from '../components/DeptHodStep';
+import WaitingBadge from '../components/WaitingBadge';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 /**
  * The Head of Procurement's queue: winning quotations (or split-award lines)
@@ -47,15 +50,18 @@ export default function Authorizations() {
     return formatCurrency(amount, item.currency || getCurrentSbuCurrency());
   };
 
-  // Rows the user selected themselves cannot be authorized by them, so they
-  // are not counted as waiting on them.
-  const actionable = items.filter((i: any) => !i.selectedByMe).length;
+  // Rows the user selected themselves, or still with the requesting department
+  // head, cannot be authorized by them yet, so they are not counted as waiting
+  // on them. The API works this out per row, as the sidebar badge does.
+  const actionable = items.filter((i: any) => i.actionable ?? !i.selectedByMe).length;
+  const waitingOnHead = (item: any) =>
+    item.kind === 'quotation' ? item.deptHod && !item.deptHod.satisfied : !item.actionable && !item.selectedByMe;
 
   return (
     <div className="p-8">
       <PageHeader
         title="Authorizations"
-        subtitle="Winning quotations selected by procurement that need your authorization"
+        subtitle="Winning quotations selected by procurement and approved by the requesting department head, awaiting your authorization"
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
@@ -99,7 +105,7 @@ export default function Authorizations() {
       </div>
 
       <div>
-          <div className="overflow-x-auto">
+          <ResponsiveTable>
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr>
@@ -134,6 +140,7 @@ export default function Authorizations() {
                         <>
                           <p className="font-medium text-gray-900">{item.supplierName || 'Unknown supplier'}</p>
                           <p className="text-xs text-gray-500 font-mono">{item.quotationNumber}</p>
+                          <div className="mt-1"><DeptHodStepPill step={item.deptHod} /></div>
                         </>
                       ) : (
                         <>
@@ -141,6 +148,12 @@ export default function Authorizations() {
                             {item.lineCount} {item.lineCount === 1 ? 'line' : 'lines'}
                           </p>
                           <p className="text-xs text-gray-500">Split award</p>
+                          {item.linesAwaitingDepartmentHead > 0 && (
+                            <p className="text-xs text-amber-700">{item.linesAwaitingDepartmentHead} awaiting department head</p>
+                          )}
+                          {item.linesRejectedByDepartmentHead > 0 && (
+                            <p className="text-xs text-red-700">{item.linesRejectedByDepartmentHead} rejected by department head</p>
+                          )}
                         </>
                       )}
                     </td>
@@ -157,14 +170,16 @@ export default function Authorizations() {
                       {item.selectedAt && (
                         <p className="text-xs">{new Date(item.selectedAt).toLocaleDateString('en-ZA')}</p>
                       )}
+                      <WaitingBadge since={item.waitingSince || item.deptHod?.decidedAt || item.selectedAt} waitingFor={waitingOnHead(item) ? 'department head approval' : 'Head of Procurement authorisation'} className="mt-1 flex w-fit" />
                     </td>
                     <td className="py-2 px-3 border-b border-gray-100">
-                      {item.selectedByMe ? (
-                        // The API refuses self-authorization; say so rather
+                      {item.selectedByMe || waitingOnHead(item) ? (
+                        // The API refuses self-authorization, and authorization
+                        // before the department head approves; say so rather
                         // than send them to a button that will fail.
                         <div className="flex flex-col gap-1">
                           <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 w-fit">
-                            You selected this
+                            {item.selectedByMe ? 'You selected this' : 'Not ready: department head'}
                           </span>
                           <Link
                             to={linkFor(item)}
@@ -187,7 +202,7 @@ export default function Authorizations() {
               </tbody>
               )}
             </table>
-          </div>
+          </ResponsiveTable>
       </div>
     </div>
   );

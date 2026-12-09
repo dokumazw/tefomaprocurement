@@ -92,7 +92,7 @@ export function Modal({ isOpen, onClose, title, subtitle, children, size = 'md',
       panelClassName={`${SIZE_CLASSES[size] || SIZE_CLASSES.md} flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)]`}
     >
       {/* Header — stays put while the body scrolls */}
-      <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-gray-100 shrink-0">
+      <div className="flex items-start justify-between gap-4 px-4 sm:px-6 pt-5 pb-4 border-b border-gray-100 shrink-0">
         <div className="min-w-0">
           <h3 id={titleId} className="text-lg font-semibold text-gray-900 leading-snug">{title}</h3>
           {subtitle && <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p>}
@@ -108,12 +108,12 @@ export function Modal({ isOpen, onClose, title, subtitle, children, size = 'md',
       </div>
 
       {/* Body — only this part scrolls, and without a visible bar */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none px-6 py-5">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-none px-4 sm:px-6 py-5">
         {children}
       </div>
 
       {footer && (
-        <div className="flex flex-wrap justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/60 rounded-b-2xl shrink-0">
+        <div className="modal-actions flex flex-wrap justify-end gap-3 px-4 sm:px-6 py-4 border-t border-gray-100 bg-gray-50/60 rounded-b-2xl shrink-0">
           {footer}
         </div>
       )}
@@ -130,7 +130,7 @@ export default Modal;
  */
 export function ModalFooter({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky -bottom-5 -mx-6 -mb-5 mt-5 flex flex-wrap justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-white">
+    <div className="modal-actions sticky -bottom-5 -mx-4 sm:-mx-6 -mb-5 mt-5 flex flex-wrap justify-end gap-3 px-4 sm:px-6 py-4 border-t border-gray-100 bg-white">
       {children}
     </div>
   );

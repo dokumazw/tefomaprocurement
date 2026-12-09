@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { validateRfq } from '@fossil/shared';
+import { PETTY_CASH_NO_SOURCING_MESSAGE, validateRfq } from '@fossil/shared';
 
 import { RFQ, PurchaseRequisition, SupplierProfile } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
@@ -9,6 +9,7 @@ import { resolveSiteId } from '../../lib/siteScope.js';
 import { hasEnteredLineItems } from '../../lib/lineItems.js';
 import { proposeInvitationsForRequisition } from '../../services/supplierInvitation.service.js';
 import { announceOpenRfq } from '../../services/rfqPublication.service.js';
+import { isPettyCashRequisition } from '../../services/pettyCash.service.js';
 
 /**
  * Requisition statuses from which sourcing may legitimately begin (BR-4).
@@ -26,6 +27,11 @@ const createRFQ = async (req: Request, res: Response): Promise<any> => {
     // The same checks as the Create RFQ screen. Suppliers are needed only
     // without a requisition: with one, they are proposed below.
     if (refuseInvalid(res, validateRfq(req.body))) return;
+
+    // A requisition being bought from petty cash is not sourced.
+    if (await isPettyCashRequisition(req.body.purchaseRequisitionId)) {
+      return res.status(400).json({ success: false, message: PETTY_CASH_NO_SOURCING_MESSAGE });
+    }
 
     const { 
       title, 

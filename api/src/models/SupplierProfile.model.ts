@@ -110,6 +110,50 @@ export interface IComplianceDocument {
   notes?: string;
 }
 
+/** The signed copy of a contract, stored inline like a compliance document. */
+export interface ISupplierContractFile {
+  name: string;
+  /** The file as a base64 data URI. Never loaded unless asked for by name. */
+  data: string;
+  mimeType?: string;
+  size?: number;
+  uploadedBy?: mongoose.Types.ObjectId | any;
+  uploadedAt: Date;
+}
+
+/**
+ * A contract held with the supplier. Its state (upcoming, active, expiring,
+ * expired, terminated) is worked out from the dates when shown, never stored.
+ */
+export interface ISupplierContract {
+  _id?: mongoose.Types.ObjectId | any;
+  title: string;
+  reference?: string;
+  type: 'supply' | 'service' | 'framework' | 'maintenance' | 'lease' | 'other';
+  startDate: Date;
+  /** Absent for a contract that runs until it is terminated. */
+  endDate?: Date;
+  value?: number;
+  currency?: string;
+  paymentTerms?: string;
+  /** Days before the end date that procurement starts being warned. */
+  noticeDays: number;
+  /** Procurement's own notes; never shown to the supplier. */
+  notes?: string;
+  file?: ISupplierContractFile;
+  createdBy?: mongoose.Types.ObjectId | any;
+  createdAt: Date;
+  updatedBy?: mongoose.Types.ObjectId | any;
+  updatedAt?: Date;
+  termination?: {
+    /** The day the contract ended. */
+    at: Date;
+    reason: string;
+    by?: mongoose.Types.ObjectId | any;
+    recordedAt: Date;
+  };
+}
+
 /** One lifecycle status change and why it was made. */
 export interface IStatusChange {
   from?: string;
@@ -148,6 +192,8 @@ export interface ISupplierProfile extends Document {
   };
   categories: string[];
   complianceDocuments: IComplianceDocument[];
+  /** Not loaded by default; see the schema. */
+  contracts?: ISupplierContract[];
   kysChecklist: IKysChecklist;
   clientReferrals: IClientReferral[];
   kysComplete: boolean;
@@ -263,6 +309,47 @@ const ComplianceDocumentSchema = new Schema<IComplianceDocument>({
   notes: String
 });
 
+const SupplierContractFileSchema = new Schema<ISupplierContractFile>({
+  name: { type: String, required: true },
+  // Up to 5 MB of base64. Left out of every read unless selected by name, so
+  // nothing that loads a supplier or their contracts carries the files along.
+  data: { type: String, required: true, select: false },
+  mimeType: String,
+  size: Number,
+  uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  uploadedAt: { type: Date, default: Date.now }
+}, { _id: false });
+
+const SupplierContractSchema = new Schema<ISupplierContract>({
+  title: { type: String, required: true, trim: true },
+  reference: { type: String, trim: true },
+  type: {
+    type: String,
+    enum: ['supply', 'service', 'framework', 'maintenance', 'lease', 'other'],
+    required: true
+  },
+  startDate: { type: Date, required: true },
+  endDate: Date,
+  value: Number,
+  currency: { type: String, trim: true, uppercase: true },
+  paymentTerms: { type: String, trim: true },
+  noticeDays: { type: Number, default: 60 },
+  notes: { type: String, trim: true },
+  file: SupplierContractFileSchema,
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  createdAt: { type: Date, default: Date.now },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  updatedAt: Date,
+  termination: {
+    type: new Schema({
+      at: { type: Date, required: true },
+      reason: { type: String, required: true, trim: true },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      recordedAt: { type: Date, default: Date.now }
+    }, { _id: false })
+  }
+});
+
 const ClientReferralSchema = new Schema<IClientReferral>({
   clientName: { type: String, required: true },
   contactPerson: String,
@@ -364,6 +451,12 @@ const SupplierProfileSchema = new Schema<ISupplierProfile>({
     trim: true
   }],
   complianceDocuments: [ComplianceDocumentSchema],
+  // Contracts are left out of every read that does not ask for them, so the
+  // supplier lists, the supplier's own profile and anything that populates a
+  // supplier are unchanged by them (and never see procurement's notes). They
+  // are read and written through supplierContract.service only, one targeted
+  // update at a time, never by saving a profile loaded without them.
+  contracts: { type: [SupplierContractSchema], select: false },
   kysChecklist: { type: KysChecklistSchema, default: () => ({}) },
   clientReferrals: [ClientReferralSchema],
   kysComplete: { type: Boolean, default: false },

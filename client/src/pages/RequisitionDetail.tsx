@@ -10,11 +10,16 @@ import PageHeader from '../components/PageHeader';
 import FieldError from '../components/FieldError';
 import { serverFieldErrors, useFormValidation } from '../lib/useFormValidation';
 import CancelWorkflowModal from '../components/CancelWorkflowModal';
+import ApprovalDeadlineNotice from '../components/ApprovalDeadlineNotice';
+import SpecFlagPanel from '../components/SpecFlagPanel';
+import PettyCashPanel from '../components/PettyCashPanel';
+import ApprovalTiming from '../components/ApprovalTiming';
 import EquipmentDetailsView from '../components/EquipmentDetailsView';
 import { canCancelRequisition, requisitionCancelApiBase } from '../lib/cancellationAccess';
 import { CreateRFQDrawer } from '../components/RFQForm';
 import { journeyStatus, journeySteps } from '../lib/requisitionJourney';
 import { OPEN_STORE_REQUISITION, requestDeliveredItems, storeRequisitionStatusLabel } from '../lib/collectFromStores';
+import ResponsiveTable from '../components/ResponsiveTable';
 import { 
   FileText,
   CheckCircle,
@@ -71,7 +76,12 @@ const HISTORY_LABELS: Record<string, string> = {
   hod_approved: 'Approved by department head',
   forwarded_to_procurement: 'Forwarded to procurement',
   rfq_created: 'RFQ created',
-  po_created: 'PO created'
+  po_created: 'PO created',
+  petty_cash_marked: 'To be bought from petty cash',
+  petty_cash_unmarked: 'Returned from petty cash to procurement',
+  petty_cash_recorded: 'Petty cash purchase recorded',
+  spec_flagged: 'More specification asked for',
+  spec_resolved: 'Specification supplied'
 };
 const historyLabel = (action?: string): string => {
   if (!action) return 'Updated';
@@ -437,6 +447,11 @@ export default function RequisitionDetail() {
         </div>
       )}
 
+      {/* When it will be cancelled if the department head does not decide. */}
+      <ApprovalDeadlineNotice requisition={requisition} />
+      {/* Anything said to be missing from the specification, and how to supply it. */}
+      <SpecFlagPanel requisition={requisition} onChanged={fetchRequisition} />
+
       {/* Summary — the requisition's facts, then where it has got to */}
       <section className="bg-white rounded-2xl shadow-sm border border-gray-100 mb-5">
         <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8 gap-x-6 gap-y-3 px-5 py-4">
@@ -456,6 +471,8 @@ export default function RequisitionDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left — what is being asked for, and how it is being bought */}
         <div className="lg:col-span-2 space-y-5">
+          {/* Buying from petty cash instead of through an RFQ and purchase order. */}
+          <PettyCashPanel requisition={requisition} onChanged={fetchRequisition} />
           {items.length > 0 && (
             <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
@@ -474,7 +491,7 @@ export default function RequisitionDetail() {
                   {justification}
                 </p>
               )}
-              <div className="overflow-x-auto">
+              <ResponsiveTable>
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr>
@@ -585,7 +602,7 @@ export default function RequisitionDetail() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ResponsiveTable>
             </section>
           )}
 
@@ -866,6 +883,9 @@ export default function RequisitionDetail() {
               ))}
             </dl>
           </section>
+
+          {/* How long each step took, and how long the current one has waited. */}
+          <ApprovalTiming requisition={requisition} />
 
           {requisition.statusHistory?.length > 0 && (
             <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">

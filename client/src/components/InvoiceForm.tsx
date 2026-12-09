@@ -276,6 +276,7 @@ const InvoiceForm = forwardRef<InvoiceFormHandle, {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Line items (from received quantities)</label>
+                  <div className="overflow-x-auto">
                   <table className="w-full text-sm border-collapse">
                     <thead>
                       <tr>
@@ -303,6 +304,7 @@ const InvoiceForm = forwardRef<InvoiceFormHandle, {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                   <FieldError message={validation.errors.items} />
                   <p className="text-sm text-gray-500 mt-2">
                     Subtotal: {formatCurrency(invoiceSubtotal, selectedCurrency)}
@@ -342,6 +344,7 @@ const InvoiceForm = forwardRef<InvoiceFormHandle, {
                   <dd className="font-medium text-gray-900">{items.length}</dd>
                 </dl>
 
+                <div className="overflow-x-auto">
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr>
@@ -368,6 +371,7 @@ const InvoiceForm = forwardRef<InvoiceFormHandle, {
                     </tr>
                   </tbody>
                 </table>
+                </div>
 
                 {matches ? (
                   <div className="flex items-start gap-2 rounded-lg bg-green-50 border border-green-200 p-3 text-sm text-green-800">

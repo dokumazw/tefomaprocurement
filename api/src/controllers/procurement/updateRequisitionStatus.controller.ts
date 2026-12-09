@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { PETTY_CASH_NO_SOURCING_MESSAGE } from '@fossil/shared';
 
 import { PurchaseRequisition } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
@@ -40,6 +41,12 @@ const updateRequisitionStatus = async (req: Request, res: Response): Promise<any
 
     // Accepting by this route is still accepting: not another officer's requisition.
     if (refuseIfAssignedElsewhere(res, requisition, req.user)) return;
+
+    // A requisition being bought from petty cash is not sourced or ordered;
+    // recording its purchase is what completes it.
+    if ((requisition as any).purchaseRoute === 'petty_cash') {
+      return res.status(400).json({ success: false, message: PETTY_CASH_NO_SOURCING_MESSAGE });
+    }
 
     const previousStatus = requisition.status;
     if (!ALLOWED_FROM[newStatus].includes(previousStatus)) {

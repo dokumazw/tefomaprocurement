@@ -5,6 +5,7 @@ import { createAuditLog } from '../../middleware/index.js';
 import { createNotification } from '../../services/notification.service.js';
 import { canActOnDepartment } from '../../lib/departmentScope.js';
 import { assignedToAnotherOfficer } from '../../lib/officerAssignment.js';
+import { closeSpecFlagsForRemovedLines } from '../../services/specFlag.service.js';
 
 /**
  * Remove a single line item from a requisition during an approval stage.
@@ -69,6 +70,8 @@ const removeRequisitionItem = async (req: Request, res: Response): Promise<any> 
 
     const removedDescription = item.description;
     (requisition.items as any).pull(itemId);
+    // Detail asked for on that item is no longer needed.
+    closeSpecFlagsForRemovedLines(requisition);
 
     requisition.statusHistory.push({
       action: 'item_removed',

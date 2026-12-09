@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { PurchaseOrder } from '../../models/index.js';
+import { applyPaymentFilter } from '../../services/purchaseOrderFinancials.service.js';
 
 const getPurchaseOrders = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -13,6 +14,8 @@ const getPurchaseOrders = async (req: Request, res: Response): Promise<any> => {
     if (search) {
       query.poNumber = { $regex: search, $options: 'i' };
     }
+    // ?payment=credit | cash | not_stated
+    applyPaymentFilter(query, req.query.payment);
 
     const skip = (page - 1) * limit;
     
@@ -20,7 +23,7 @@ const getPurchaseOrders = async (req: Request, res: Response): Promise<any> => {
       PurchaseOrder.find(query)
         // A list row: header, totals and approval flags. Lines and who created
         // or approved the order are on GET /purchase-orders/:id.
-        .select('poNumber status financeApproved cooApproved financeApprovedAt cooApprovedAt supplier quotation totalAmount expectedDeliveryDate createdAt')
+        .select('poNumber status financeApproved cooApproved financeApprovedAt cooApprovedAt supplier quotation totalAmount expectedDeliveryDate createdAt paymentBasis creditDays')
         .populate('supplier', 'companyName')
         .populate('quotation', 'quotationNumber currency')
         .sort({ createdAt: -1 })

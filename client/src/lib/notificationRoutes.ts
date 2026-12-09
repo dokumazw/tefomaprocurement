@@ -52,6 +52,21 @@ export function getNotificationPath(
     return '/app/authorizations';
   }
 
+  // A department head is asked to approve procurement's selected quotation on
+  // the Approvals page; they cannot open the RFQ the notice is filed against.
+  if (notification.type === 'quotation_hod_approval_required' && role !== 'supplier') {
+    return role === 'department_head' ? '/app/approvals' : `/app/rfqs/${entityId}`;
+  }
+
+  // A contract nearing or past its end opens on the supplier's Contracts tab.
+  if (
+    role !== 'supplier' &&
+    entity === 'SupplierProfile' &&
+    (notification.type === 'supplier_contract_expiring' || notification.type === 'supplier_contract_expired')
+  ) {
+    return `/app/suppliers/${entityId}?tab=contracts`;
+  }
+
   // Department heads and requesters do not open the procurement PO pages. A
   // head's PO notifications are approval requests, so they open the queue the
   // approval is done in (the Head of Procurement's included); a requester

@@ -170,7 +170,8 @@ const RFQForm = forwardRef<RFQFormHandle, {
     try {
       setLoading(true);
       // Fetch the requisition details
-      const response = await api.get(`/procurement/requisitions?status=accepted`);
+      // Only requisitions on the procurement route are sourced; petty cash ones are bought directly.
+      const response = await api.get(`/procurement/requisitions?status=accepted&route=procurement`);
       const req = response.data.data?.find((r: any) => r._id === requisitionId);
 
       if (req) {
