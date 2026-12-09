@@ -1,12 +1,28 @@
 import express from 'express';
 import { protect } from '../middleware/index.js';
-import { getPeriodicReport, getPeriodicReportPdf } from '../controllers/reports/periodicReport.controller.js';
+import {
+  getPeriodicReport,
+  getPeriodicReportPdf,
+  getReportCatalogue,
+  getReportFilterOptions,
+  runReport,
+  runReportPdf
+} from '../controllers/reports/periodicReport.controller.js';
 
 const router = express.Router();
 
-// GET /api/reports/periodic?period=daily|weekly|monthly&date=YYYY-MM-DD
 // Who may read which report is decided in the controller: a department head
 // gets their own departments, and roles without reports are refused there.
+
+// The report library: one named report at a time, with its own filters.
+router.get('/catalogue', protect, getReportCatalogue);
+router.get('/options', protect, getReportFilterOptions);
+// GET /api/reports/run?report=<id>&from=YYYY-MM-DD&to=YYYY-MM-DD&department=&site=&supplier=&category=&showBy=
+router.get('/run', protect, runReport);
+router.get('/run/pdf', protect, runReportPdf);
+
+// The daily, weekly and monthly pack, as emailed.
+// GET /api/reports/periodic?period=daily|weekly|monthly&date=YYYY-MM-DD
 router.get('/periodic', protect, getPeriodicReport);
 router.get('/periodic/pdf', protect, getPeriodicReportPdf);
 

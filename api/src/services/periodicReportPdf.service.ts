@@ -2,7 +2,9 @@ import PDFDocument from 'pdfkit';
 import { drawLetterhead } from '../lib/pdfLetterhead.js';
 import { getDocumentBranding } from './sbuSettings.service.js';
 import { getProductName } from '../lib/branding.js';
-import { formatCell, REPORT_TIME_ZONE, type PeriodicReport, type ReportSection } from './periodicReport.service.js';
+import { formatCell, REPORT_TIME_ZONE, type ReportDocument, type ReportSection } from './reportCore.service.js';
+
+type PeriodicReport = ReportDocument;
 
 /**
  * The daily, weekly or monthly report as a PDF: A4 landscape, because the
@@ -146,10 +148,17 @@ export function buildPeriodicReportPdf(doc: any, report: PeriodicReport, brandin
   doc.font(BOLD).fontSize(16).fillColor(NAVY).text(report.title, left, doc.y, { width });
   doc.font(FONT).fontSize(9).fillColor(INK).text(report.label, left, doc.y + 2, { width });
   doc.font(FONT).fontSize(7.5).fillColor(MUTED).text(`${scopeText(report)}   ·   ${madeText(report)}   ·   Amounts in ${currency}`, left, doc.y + 2, { width });
+  if (report.filters?.length) {
+    doc.font(FONT).fontSize(7.5).fillColor(INK).text(report.filters.map((f) => `${f.label}: ${f.value}`).join('   ·   '), left, doc.y + 2, { width });
+  }
+  if (report.description && report.reportId !== 'pack') {
+    doc.font(FONT).fontSize(7.5).fillColor(MUTED).text(report.description, left, doc.y + 2, { width });
+  }
   doc.moveDown(0.8);
 
   // Summary tiles in one row.
   const tiles = report.summary;
+  if (tiles.length) {
   const gap = 6;
   const tileW = (width - gap * (tiles.length - 1)) / tiles.length;
   const tileY = doc.y;
@@ -161,16 +170,19 @@ export function buildPeriodicReportPdf(doc: any, report: PeriodicReport, brandin
       .text(formatCell(t.value, t.format, currency), x + 6, tileY + 20, { width: tileW - 12 });
   });
   doc.y = tileY + 52;
+  }
 
   for (const group of report.groups) {
     if (doc.y + 70 > bottom) {
       doc.addPage();
       doc.y = MARGIN;
     }
-    doc.font(BOLD).fontSize(12).fillColor(NAVY).text(group.title, left, doc.y, { width });
-    const ruleY = doc.y + 2;
-    doc.moveTo(left, ruleY).lineTo(left + width, ruleY).lineWidth(0.8).strokeColor(NAVY).stroke();
-    doc.y = ruleY + 8;
+    if (group.title) {
+      doc.font(BOLD).fontSize(12).fillColor(NAVY).text(group.title, left, doc.y, { width });
+      const ruleY = doc.y + 2;
+      doc.moveTo(left, ruleY).lineTo(left + width, ruleY).lineWidth(0.8).strokeColor(NAVY).stroke();
+      doc.y = ruleY + 8;
+    }
     for (const section of group.sections) drawSection(doc, report, section, left, width, bottom);
   }
 
@@ -214,5 +226,7 @@ export async function renderPeriodicReportPdf(report: PeriodicReport): Promise<B
 /** A file name such as "procurement-report-daily-2026-12-08.pdf". */
 export function periodicReportFileName(report: PeriodicReport, extension: string): string {
   const scope = report.scope.kind === 'department' ? `-${(report.scope.departments || []).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : '';
-  return `procurement-report-${report.period}-${report.startDate}${scope}.${extension}`;
+  const name = report.reportId === 'pack' ? `procurement-report-${report.period}` : report.reportId;
+  const dates = report.startDate === report.endDate ? report.startDate : `${report.startDate}-to-${report.endDate}`;
+  return `${name}-${report.reportId === 'pack' ? report.startDate : dates}${scope}.${extension}`;
 }

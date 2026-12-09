@@ -9,7 +9,7 @@ import { getCurrentSbuCurrency } from '../lib/sbu';
 import { canViewSupplierReports } from '../lib/reportAccess';
 import PageHeader from '../components/PageHeader';
 import SupplierReportsSection from '../components/reports/SupplierReportsSection';
-import PeriodicReportSection from '../components/reports/PeriodicReportSection';
+import ReportLibrary from '../components/reports/ReportLibrary';
 import { isProcurementHead } from '@fossil/shared';
 import { ReportCard, ReportsTabRow, TOOLBAR_BUTTON, TOOLBAR_SELECT } from '../components/reports/ReportParts';
 
@@ -298,12 +298,12 @@ export default function Reports() {
     activeTab === 'suppliers'
       ? 'Supplier registry, spend, compliance, and evaluation insights.'
       : activeTab === 'periodic'
-        ? 'Daily, weekly and monthly procurement reports, to read here or download.'
+        ? 'Every procurement report by name: pick one, filter it, then read, print or download it.'
         : 'Spend trends and operational statistics.';
 
   const tabList = [
     { id: 'overview' as const, label: 'Overview' },
-    ...(showPeriodicReports ? [{ id: 'periodic' as const, label: 'Daily, weekly, monthly' }] : []),
+    ...(showPeriodicReports ? [{ id: 'periodic' as const, label: 'Procurement reports' }] : []),
     ...(showSupplierReports ? [{ id: 'suppliers' as const, label: 'Suppliers' }] : [])
   ];
 
@@ -334,7 +334,7 @@ export default function Reports() {
       {activeTab === 'overview' ? (
         <OverviewReportsSection tabs={tabs} dateRange={dateRange} onDateRangeChange={setDateRange} />
       ) : activeTab === 'periodic' ? (
-        <PeriodicReportSection tabs={tabs} />
+        <ReportLibrary tabs={tabs} />
       ) : (
         <SupplierReportsSection tabs={tabs} />
       )}

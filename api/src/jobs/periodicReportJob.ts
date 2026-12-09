@@ -96,7 +96,7 @@ export async function runPeriodicReportJob(now: Date = new Date()): Promise<numb
       if (already) continue;
       if (period === 'daily' && !report.hasActivity) continue;
 
-      const path = `/app/reports?tab=periodic&period=${period}&date=${report.startDate}`;
+      const path = `/app/reports?tab=periodic&report=pack&period=${period}&date=${report.startDate}`;
       const where = report.scope.kind === 'department' ? (report.scope.departments || []).join(', ') : 'the whole organisation';
       await Notification.create({
         recipient: user._id,

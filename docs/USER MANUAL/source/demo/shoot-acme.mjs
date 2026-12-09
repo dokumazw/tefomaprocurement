@@ -1,12 +1,12 @@
 // Screenshots of the fictional Acme Industrial demo unit (dev), for the Procureline
-// user manual and sales deck. Client at http://acme.localhost:5174, API at :3001.
+// user manual and sales deck. Client at http://acme.localhost:5174, API at :3001 (or ACME_API).
 //   node shoot-acme.mjs <outDir> [name,name,...]
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const APP = 'http://acme.localhost:5174';
-const API = 'http://localhost:3001/api';
+const API = process.env.ACME_API || 'http://localhost:3001/api';
 const OUT = process.argv[2];
 const ONLY = process.argv[3] ? new Set(process.argv[3].split(',')) : null;
 fs.mkdirSync(OUT, { recursive: true });
@@ -129,6 +129,9 @@ const SHOTS = [
   ['sites', 'ruvimbo.marufu', '/app/sites'],
   ['audit-logs', 'ruvimbo.marufu', '/app/audit-logs'],
   ['reports', 'ruvimbo.marufu', '/app/reports'],
+  ['report-library', 'pamela.sibanda', '/app/reports?tab=periodic'],
+  ['report-expenditure', 'pamela.sibanda', '/app/reports?tab=periodic&report=expenditure&range=custom&from=2026-11-01&to=2026-11-30&showBy=category'],
+  ['periodic-reports', 'pamela.sibanda', '/app/reports?tab=periodic&report=pack&period=monthly&date=2026-11-01'],
   ['profile', 'rudo.moyo', '/app/profile'],
   ['supplier-dashboard', 'techzone', '/app'],
   ['supplier-rfqs', 'techzone', '/app/my-rfqs'],
