@@ -2,6 +2,7 @@ type NotificationLike = {
   entity?: string;
   entityId?: string;
   type?: string;
+  metadata?: { path?: string } | null;
 };
 
 const SUPPLIER_ENTITY_ROUTES: Record<string, (id: string) => string> = {
@@ -37,6 +38,12 @@ export function getNotificationPath(
   const entityId = notification.entityId ? String(notification.entityId) : '';
 
   if (!entity) return null;
+
+  // A daily, weekly or monthly report notice opens that report.
+  if (entity === 'PeriodicReport') {
+    const path = notification.metadata?.path;
+    return typeof path === 'string' && path.startsWith('/app/reports') ? path : '/app/reports?tab=periodic';
+  }
 
   // "Quotation selected — your authorization required" was once filed against
   // the RFQ, whose page has no authorize control. New ones point at the

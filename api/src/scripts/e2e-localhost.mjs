@@ -465,7 +465,14 @@ async function main() {
   step('Reports summary has KYS metrics', typeof summary?.kysVerified === 'number' && typeof summary?.kysPending === 'number');
   step('Reports summary has score bands', Boolean(summary?.scoreBands));
   step('Registry includes kysPercent per supplier', registry.some((r) => typeof r.kysPercent === 'number'));
-  const ratedSupplier = registry.find((r) => String(r._id) === String(supplierIds[0]));
+  // The registry is paged; on a dev unit with many suppliers the rated one can
+  // be past the first page, so read on until it turns up.
+  let ratedSupplier = registry.find((r) => String(r._id) === String(supplierIds[0]));
+  const registryPages = reports.data?.pagination?.pages || 1;
+  for (let page = 2; !ratedSupplier && page <= registryPages; page++) {
+    const next = await api('GET', `/procurement/supplier-reports?limit=50&page=${page}`, procToken);
+    ratedSupplier = (next.data?.data?.registry || []).find((r) => String(r._id) === String(supplierIds[0]));
+  }
   step('Performance: evaluated supplier has overallScore', (ratedSupplier?.overallScore ?? 0) >= 3.5, `score=${ratedSupplier?.overallScore}`);
 
   const dueList = await api('GET', '/procurement/evaluations/due', procToken);

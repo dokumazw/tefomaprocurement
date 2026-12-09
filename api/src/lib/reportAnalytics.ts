@@ -470,6 +470,9 @@ async function buildFinanceCharts(range?: string): Promise<ReportChartConfig[]> 
         from: 'supplierprofiles',
         localField: 'supplier',
         foreignField: '_id',
+        // Only the name: a whole profile carries its compliance and contract
+        // files inline, and select: false does not apply inside a $lookup.
+        pipeline: [{ $project: { companyName: 1 } }],
         as: 'sup'
       }
     },

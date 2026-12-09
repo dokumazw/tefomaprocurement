@@ -19,6 +19,7 @@ import storesRoutes from './stores.route.js';
 import dashboardRoutes from './dashboard.route.js';
 import notificationsRoutes from './notifications.route.js';
 import sitesRoutes from './sites.route.js';
+import reportsRoutes from './reports.route.js';
 
 // API Status
 router.get('/', (req, res) => {
@@ -48,5 +49,6 @@ router.use('/stores', storesRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/notifications', notificationsRoutes);
 router.use('/sites', sitesRoutes);
+router.use('/reports', reportsRoutes);
 
 export default router;
