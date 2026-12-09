@@ -9,6 +9,7 @@ import { buildSiteFilterAsync } from '../../lib/siteScope.js';
 import { resolveUserDepartmentIds } from '../../lib/departmentScope.js';
 import { currentBaseCurrency } from '../../tenancy/sbuContext.js';
 import { awaitingActivationFilter } from '../../services/supplierActivation.service.js';
+import { computeCostSavings, type CostSavings } from '../../services/costSavings.service.js';
 
 /** Where "awaiting your activation approval" leads: the list, filtered the same way. */
 const AWAITING_ACTIVATION_HREF = '/app/suppliers?approval=awaiting_me';
@@ -70,6 +71,8 @@ interface RoleStats {
   stats: Record<string, unknown>;
   additionalStats: Record<string, unknown>;
   attentionItems: AttentionItem[];
+  /** Procurement's dashboard only. */
+  costSavings?: CostSavings;
 }
 
 const oneMonthAgo = () => new Date(new Date().setMonth(new Date().getMonth() - 1));
@@ -364,7 +367,8 @@ async function buildRoleStats(
         acceptedRequisitions,
         sourcingRequisitions,
         orderedRequisitions,
-        awaitingActivation
+        awaitingActivation,
+        costSavings
       ] = await Promise.all([
         count.openRFQs(),
         count.pendingQuotations(),
@@ -382,7 +386,8 @@ async function buildRoleStats(
         }),
         // Only the Head of Procurement, who shares this dashboard, approves
         // activations; an officer only submits them.
-        isProcurementHead(user) ? count.awaitingActivation(user._id) : 0
+        isProcurementHead(user) ? count.awaitingActivation(user._id) : 0,
+        computeCostSavings()
       ]);
 
       return {
@@ -406,7 +411,8 @@ async function buildRoleStats(
           { id: 'pending-acceptance', label: 'Requisitions awaiting acceptance', count: pendingAcceptance, href: '/app/requisitions?status=pending_acceptance', severity: 'high' },
           { id: 'pending-quotations', label: 'Quotations awaiting evaluation', count: pendingQuotations, href: '/app/quotations?status=submitted', severity: 'medium' },
           { id: 'open-rfqs', label: 'Open RFQs collecting quotations', count: openRFQs, href: '/app/rfqs?status=open', severity: 'low' }
-        ])
+        ]),
+        costSavings
       };
     }
 
@@ -659,7 +665,7 @@ const getStats = async (req: Request, res: Response): Promise<any> => {
       });
     };
 
-    const [{ stats, additionalStats, attentionItems }, recentActivity, chartData] = await Promise.all([
+    const [{ stats, additionalStats, attentionItems, costSavings }, recentActivity, chartData] = await Promise.all([
       buildRoleStats(userRole, user, supplierProfile),
       // The audit log is system-wide, so only admins get it. Every other role,
       // suppliers included, would otherwise receive other people's actions.
@@ -674,6 +680,7 @@ const getStats = async (req: Request, res: Response): Promise<any> => {
         recentActivity,
         additionalStats,
         attentionItems,
+        ...(costSavings ? { costSavings } : {}),
         ...(chartData ? { chartData } : {})
       }
     });

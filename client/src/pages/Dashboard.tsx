@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { isProcurementHead } from '@fossil/shared';
 import api from '../lib/api';
 import PageHeader from '../components/PageHeader';
+import CostSavingsPanel, { type CostSavings } from '../components/CostSavingsPanel';
 import {
   Clock,
   CheckCircle,
@@ -56,6 +57,8 @@ export default function Dashboard() {
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [additionalStats, setAdditionalStats] = useState<any>({});
   const [attentionItems, setAttentionItems] = useState<any[]>([]);
+  // Procurement's dashboard only; other roles get none.
+  const [costSavings, setCostSavings] = useState<CostSavings | null>(null);
   const attentionTotal = attentionItems.reduce((sum: number, item: any) => sum + (Number(item.count) || 0), 0);
   const [loading, setLoading] = useState<any>(true);
   const [error, setError] = useState<any>(null);
@@ -74,6 +77,7 @@ export default function Dashboard() {
         setRecentActivity(response.data.data.recentActivity || []);
         setAdditionalStats(response.data.data.additionalStats || {});
         setAttentionItems(response.data.data.attentionItems || []);
+        setCostSavings(response.data.data.costSavings || null);
       }
     } catch (err: any) {
       console.error('Failed to fetch dashboard data:', err);
@@ -258,6 +262,8 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      {effectiveRole === 'procurement_officer' && costSavings && <CostSavingsPanel savings={costSavings} />}
 
       {effectiveRole === 'procurement_officer' && (
         <div className="mb-8">
