@@ -4,7 +4,7 @@ import {
   Search, FileCheck, Loader2, Download, AlertCircle,
   LogIn, LogOut, Edit, Trash2, Plus, Eye, Send, Upload,
   RefreshCw, X, Activity, Users, ShieldAlert, Clock,
-  ArrowRight, Monitor, Globe, SlidersHorizontal, ShieldCheck
+  ArrowRight, Monitor, Globe, SlidersHorizontal, ShieldCheck, Ban
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';
@@ -23,6 +23,7 @@ const actionIcons: any = {
   approve: FileCheck,
   reject: X,
   submit: Send,
+  cancel: Ban,
   upload: Upload,
   download: Download,
   status_change: RefreshCw
@@ -40,6 +41,7 @@ const actionTones: any = {
   approve: { badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200', dot: 'bg-emerald-500' },
   reject: { badge: 'bg-red-50 text-red-700 ring-red-200', dot: 'bg-red-500' },
   submit: { badge: 'bg-blue-50 text-blue-700 ring-blue-200', dot: 'bg-blue-500' },
+  cancel: { badge: 'bg-red-50 text-red-700 ring-red-200', dot: 'bg-red-500' },
   upload: { badge: 'bg-indigo-50 text-indigo-700 ring-indigo-200', dot: 'bg-indigo-500' },
   download: { badge: 'bg-indigo-50 text-indigo-700 ring-indigo-200', dot: 'bg-indigo-500' },
   status_change: { badge: 'bg-purple-50 text-purple-700 ring-purple-200', dot: 'bg-purple-500' }
@@ -50,7 +52,7 @@ const toneFor = (action: string) =>
 
 const ACTION_OPTIONS = [
   'login', 'logout', 'login_failed', 'create', 'update', 'delete',
-  'view', 'approve', 'reject', 'submit', 'upload', 'download', 'status_change'
+  'view', 'approve', 'reject', 'submit', 'cancel', 'upload', 'download', 'status_change'
 ];
 
 const ENTITY_OPTIONS = [

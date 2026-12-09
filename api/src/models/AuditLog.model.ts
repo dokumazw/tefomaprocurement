@@ -1,7 +1,7 @@
 import mongoose, { Schema, type Document } from 'mongoose';
 
 export interface IAuditLog extends Document {
-  action: 'create' | 'update' | 'delete' | 'view' | 'login' | 'logout' | 'login_failed' | 'approve' | 'reject' | 'submit' | 'upload' | 'download' | 'status_change';
+  action: 'create' | 'update' | 'delete' | 'view' | 'login' | 'logout' | 'login_failed' | 'approve' | 'reject' | 'submit' | 'cancel' | 'upload' | 'download' | 'status_change';
   entity: string;
   entityId?: mongoose.Types.ObjectId | any;
   /** Human-readable reference for the record, e.g. "PR-2026-014" or an email. */
@@ -32,7 +32,7 @@ const AuditLogSchema = new Schema<IAuditLog>({
     enum: [
       'create', 'update', 'delete', 'view',
       'login', 'logout', 'login_failed',
-      'approve', 'reject', 'submit',
+      'approve', 'reject', 'submit', 'cancel',
       'upload', 'download',
       'status_change'
     ]

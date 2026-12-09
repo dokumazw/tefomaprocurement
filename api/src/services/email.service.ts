@@ -305,6 +305,13 @@ const getEmailContentForNotification = (notification: any): any => {
       actionButtonText: 'View requisition',
       actionButtonLink: emailPaths.requisition(id)
     },
+    requisition_cancelled: {
+      subject: brandSubject('Requisition cancelled'),
+      headingText: 'Requisition cancelled',
+      subText: notification.message,
+      actionButtonText: 'View requisition',
+      actionButtonLink: emailPaths.requisition(id)
+    },
 
     rfq_published: {
       subject: brandSubject(`New RFQ — ${notification.metadata?.rfqNumber || 'invitation'}`),
@@ -384,6 +391,16 @@ const getEmailContentForNotification = (notification: any): any => {
       subText: notification.message,
       actionButtonText: 'View purchase order',
       actionButtonLink: emailPaths.purchaseOrder(id)
+    },
+    // Goes to the supplier as well as to whoever raised the order.
+    po_cancelled: {
+      subject: brandSubject('Purchase order cancelled'),
+      headingText: 'Purchase order cancelled',
+      subText: notification.message,
+      actionButtonText: 'View purchase order',
+      actionButtonLink: notification.metadata?.isSupplier
+        ? emailPaths.supplierPurchaseOrders()
+        : emailPaths.purchaseOrder(id)
     },
 
     invoice_submitted: {

@@ -8,6 +8,7 @@ export type NotificationType =
   | 'requisition_accepted'
   | 'requisition_updated'
   | 'requisition_rejected_procurement'
+  | 'requisition_cancelled'
   | 'rfq_published'
   | 'quotation_submitted'
   | 'quotation_accepted'
@@ -18,6 +19,7 @@ export type NotificationType =
   | 'po_coo_approved'
   | 'po_coo_rejected'
   | 'po_submitted'
+  | 'po_cancelled'
   | 'goods_received'
   | 'delivery_accepted'
   | 'delivery_rejected'
@@ -77,6 +79,7 @@ const NotificationSchema = new Schema<INotification>({
       'requisition_accepted',
       'requisition_updated',
       'requisition_rejected_procurement',
+      'requisition_cancelled',
       'rfq_published',
       'quotation_submitted',
       'quotation_accepted',
@@ -87,6 +90,7 @@ const NotificationSchema = new Schema<INotification>({
       'po_coo_approved',
       'po_coo_rejected',
       'po_submitted',
+      'po_cancelled',
       'goods_received',
       'delivery_accepted',
       'delivery_rejected',
