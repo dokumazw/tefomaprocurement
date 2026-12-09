@@ -79,25 +79,31 @@ const generateLineAwardPOs = async (req: Request, res: Response): Promise<any> =
     const created: any[] = [];
     for (const { quotation, lines } of winners) {
       // Build PO items from the awarded lines, matching each to this quote's line.
+      // VAT is added only to lines the supplier priced without it, as the
+      // quotation's own totals do: taxing the whole subtotal charged VAT twice
+      // on any line quoted VAT-inclusive.
+      let vatableSubtotal = 0;
       const poItems = lines.map((la: any) => {
         const qItem = (quotation.items as any[]).find(
           (qi) => lineIdStr(qi.rfqLineId) === lineIdStr(la.rfqLineId)
         );
         const unitPrice = la.awardedUnitPrice ?? qItem?.unitPrice ?? 0;
         const quantity = la.quantity ?? qItem?.quantity ?? 0;
+        const totalPrice = unitPrice * quantity;
+        if (!qItem?.vatIncluded) vatableSubtotal += totalPrice;
         return {
           description: la.description || qItem?.description,
           specifications: qItem?.specifications,
           quantity,
           unit: qItem?.unit,
           unitPrice,
-          totalPrice: unitPrice * quantity,
+          totalPrice,
           quantityReceived: 0
         };
       });
 
       const subtotal = poItems.reduce((s, it) => s + it.totalPrice, 0);
-      const vatAmount = Math.round(subtotal * 0.15 * 100) / 100;
+      const vatAmount = Math.round(vatableSubtotal * 0.15 * 100) / 100;
       const totalAmount = subtotal + vatAmount;
 
       const po = await PurchaseOrder.create({
