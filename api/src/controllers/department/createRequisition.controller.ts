@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { PurchaseRequisition } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
 import { resolveSiteId } from '../../lib/siteScope.js';
+import { resolveRequestSite } from '../../lib/requestSite.js';
 import {
   checkItemAvailability,
   suggestAction
@@ -32,6 +33,14 @@ const createRequisition = async (req: Request, res: Response): Promise<any> => {
 
     // Calculate estimated prices and process items
     const siteId = await resolveSiteId(req.user, req.body.siteId);
+
+    // The site the request is raised for. It is what the cost is reported
+    // against; stock still comes from the store above.
+    const forSiteId = await resolveRequestSite(req.body.forSiteId, siteId);
+    if (!forSiteId) {
+      const message = 'This site is no longer in use. Choose another';
+      return res.status(400).json({ success: false, message, errors: { forSiteId: message } });
+    }
 
     const processedItems: any[] = [];
     for (const item of items || []) {
@@ -87,6 +96,7 @@ const createRequisition = async (req: Request, res: Response): Promise<any> => {
       title: title || 'Untitled Requisition',
       workOrder: workOrder?.trim() || undefined,
       site: siteId,
+      forSite: forSiteId,
       department: req.user!.department || null,
       requestedBy: req.user!._id,
       items: processedItems,

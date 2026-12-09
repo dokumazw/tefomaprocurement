@@ -9,3 +9,12 @@ export function canViewSupplierReports(user: ReportUser): boolean {
   }
   return isProcurementHead(user);
 }
+
+/**
+ * Who reads the site expenditure report: Procurement, Finance, the COO and the
+ * administrator for every department, and a department head for their own.
+ */
+export function canViewSiteExpenditure(user: ReportUser): boolean {
+  if (!user?.role) return false;
+  return ['admin', 'coo', 'finance', 'procurement_officer', 'department_head'].includes(user.role);
+}

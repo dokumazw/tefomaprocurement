@@ -11,6 +11,8 @@ export const adminAPI: any = {
   createSite: (data: any) => http.post('/admin/sites', data),
   updateSite: (id: any, data: any) => http.put(`/admin/sites/${id}`, data),
   deleteSite: (id: any) => http.delete(`/admin/sites/${id}`),
+  /** Upload a sheet of sites: new codes are added, existing ones brought up to date. */
+  importSites: (sites: any[]) => http.post('/admin/sites/bulk', { sites }),
   getAuditLogs: (params?: any) => http.get('/admin/audit-logs', { params }),
   getAuditLogStats: (params?: any) => http.get('/admin/audit-logs/stats', { params }),
   getEvidencePack: (params?: { from?: string; to?: string }) => http.get('/admin/evidence-pack', { params }),

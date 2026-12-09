@@ -15,6 +15,7 @@ import {
   Site
 } from '../models/index.js';
 import { withLiveItem, isLowExpr, isOutExpr, effectiveLevelExpr } from '../lib/stockLevels.js';
+import { expenditureSiteId } from '../lib/requestSite.js';
 import { currentBaseCurrency } from '../tenancy/sbuContext.js';
 import { DAY_MS, addDays, localDate, startOf, type ReportScope, type ReportSection, type ReportTile } from './reportCore.service.js';
 
@@ -174,12 +175,20 @@ function departmentIds(ctx: ReportContext): string[] | null {
   return scoped;
 }
 
+/**
+ * Requisitions raised for a site: the site chosen on the request, or on older
+ * requests that have none, the store that served them. The same rule as the
+ * site expenditure report (expenditureSiteId).
+ */
+const raisedForSite = (site: string) => ({ $or: [{ forSite: site }, { forSite: null, site }] });
+
 /** Requisitions in the reader's scope and the chosen department, site and category. */
 export function requisitionMatch(ctx: ReportContext): Record<string, unknown> {
   const match: Record<string, unknown> = { isDeleted: { $ne: true } };
   const depts = departmentIds(ctx);
   if (depts) match.department = { $in: depts };
-  if (ctx.filters.site) match.site = ctx.filters.site;
+  // In $and, so a caller's own $or does not replace it.
+  if (ctx.filters.site) match.$and = [raisedForSite(ctx.filters.site)];
   if (ctx.filters.category) match['items.category'] = ctx.filters.category;
   return match;
 }
@@ -202,10 +211,21 @@ export async function orderMatch(ctx: ReportContext): Promise<Record<string, unk
   const reqIds = await narrowedRequisitionIds(ctx);
   if (reqIds) and.push({ purchaseRequisition: { $in: reqIds } });
   if (ctx.filters.site) {
+    const site = ctx.filters.site;
     const atSite = await memo(ctx, 'reqIdsAtSite', async () =>
-      (await PurchaseRequisition.find({ site: ctx.filters.site, isDeleted: { $ne: true } }).distinct('_id')).map(String)
+      (await PurchaseRequisition.find({ ...raisedForSite(site), isDeleted: { $ne: true } }).distinct('_id')).map(String)
     );
-    and.push({ $or: [{ deliverToSite: ctx.filters.site }, { purchaseRequisition: { $in: atSite } }] });
+    // An order goes by the site its request was raised for; only an order whose
+    // request names no site at all goes by where it is delivered.
+    const siteless = await memo(ctx, 'reqIdsNoSite', async () =>
+      (await PurchaseRequisition.find({ forSite: null, site: null }).distinct('_id')).map(String)
+    );
+    and.push({
+      $or: [
+        { purchaseRequisition: { $in: atSite } },
+        { deliverToSite: site, purchaseRequisition: { $in: [null, ...siteless] } }
+      ]
+    });
   }
   if (ctx.filters.supplier) and.push({ supplier: ctx.filters.supplier });
   return and.length === 1 ? and[0] : { $and: and };
@@ -242,7 +262,7 @@ export function approvedOrders(ctx: ReportContext): Promise<any[]> {
       ]
     })
       .populate('supplier', 'companyName')
-      .populate('purchaseRequisition', 'requisitionNumber title department site items estimatedTotal createdAt statusHistory')
+      .populate('purchaseRequisition', 'requisitionNumber title department site forSite items estimatedTotal createdAt statusHistory')
       .lean();
     return (orders as any[]).filter((po) => within(approvedAtOf(po), ctx)).map((po) => ({ ...po, approvedAt: approvedAtOf(po) }));
   });
@@ -390,7 +410,7 @@ export async function spendBy(ctx: ReportContext, dim: SpendDimension): Promise<
     const req = po.purchaseRequisition || {};
     const orderKey = (): { name: string; id?: string } => {
       if (dim === 'department') return { name: ctx.departments.get(idOf(req.department)) || 'No department' };
-      if (dim === 'site') return { name: ctx.sites.get(idOf(po.deliverToSite)) || ctx.sites.get(idOf(req.site)) || 'No site given' };
+      if (dim === 'site') return { name: ctx.sites.get(expenditureSiteId(po, req)) || 'No site given' };
       return { name: po.supplier?.companyName || 'Unknown supplier', id: idOf(po.supplier) };
     };
     if (!lineLevel) {

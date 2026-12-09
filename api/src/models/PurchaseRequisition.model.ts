@@ -128,7 +128,14 @@ export interface IPurchaseRequisition extends Document {
   restock?: boolean;
   /** STORES ISSUE NO — assigned when stock is issued from stores. */
   storesIssueNumber?: string;
+  /** The store that serves the request: where stock is checked and issued from. */
   site?: mongoose.Types.ObjectId | any;
+  /**
+   * The site the request is raised for, which its cost is reported against.
+   * Chosen on the form; requests from before it existed have none, and count
+   * under `site`. It does not move stock: that still follows `site`.
+   */
+  forSite?: mongoose.Types.ObjectId | any;
   department?: mongoose.Types.ObjectId | any;
   requestedBy: mongoose.Types.ObjectId | any;
   items: IRequisitionItem[];
@@ -303,6 +310,10 @@ const PurchaseRequisitionSchema = new Schema<IPurchaseRequisition>({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Site'
   },
+  forSite: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Site'
+  },
   department: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Department'
@@ -470,5 +481,8 @@ PurchaseRequisitionSchema.pre('validate', async function () {
     this.requisitionNumber = await nextNumber(this, { type: 'purchaseRequisition', prefix: 'PR', field: 'requisitionNumber' });
   }
 });
+
+// The site expenditure report finds a site's requests by this.
+PurchaseRequisitionSchema.index({ forSite: 1 });
 
 export default mongoose.model<IPurchaseRequisition>('PurchaseRequisition', PurchaseRequisitionSchema);

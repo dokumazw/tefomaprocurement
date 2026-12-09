@@ -9,6 +9,9 @@ import { describeApprovalDeadline } from '../../services/approvalDeadline.servic
 // sourcing stands comes from `sourcing` below.
 const DETAIL_POPULATE = [
   { path: 'department', select: 'name code', options: { lean: true } },
+  // The site the request is raised for; older requests have only `site`.
+  { path: 'forSite', select: 'code name', options: { lean: true } },
+  { path: 'site', select: 'code name', options: { lean: true } },
   { path: 'requestedBy', select: 'firstName lastName email', options: { lean: true } },
   { path: 'hodApprovedBy', select: 'firstName lastName', options: { lean: true } },
   { path: 'storesReviewedBy', select: 'firstName lastName', options: { lean: true } },

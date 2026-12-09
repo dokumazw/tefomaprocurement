@@ -23,6 +23,8 @@ router.delete('/departments/:id', admin.deleteDepartment);
 
 // Site management
 router.post('/sites', admin.createSite);
+// Upload a sheet of sites: adds new codes, brings existing ones up to date.
+router.post('/sites/bulk', admin.bulkImportSites);
 router.get('/sites', admin.getSites);
 router.put('/sites/:id', admin.updateSite);
 router.delete('/sites/:id', admin.deleteSite);

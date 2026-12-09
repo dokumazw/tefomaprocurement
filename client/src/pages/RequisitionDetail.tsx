@@ -345,6 +345,14 @@ export default function RequisitionDetail() {
       sub: requisition.requestedBy?.email
     },
     { label: 'Department', value: requisition.department?.name || '—' },
+    // The site the request is raised for; one from before that was recorded shows its own site.
+    ...((requisition.forSite || requisition.site)?.name
+      ? [{
+          label: 'Site',
+          value: (requisition.forSite || requisition.site).name,
+          sub: (requisition.forSite || requisition.site).code
+        }]
+      : []),
     {
       label: 'Priority',
       value: (

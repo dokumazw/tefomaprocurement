@@ -6,10 +6,11 @@ import api from '../lib/api';
 import { Download, Loader2 } from 'lucide-react';
 import { formatCurrency } from '../lib/constants';
 import { getCurrentSbuCurrency } from '../lib/sbu';
-import { canViewSupplierReports } from '../lib/reportAccess';
+import { canViewSiteExpenditure, canViewSupplierReports } from '../lib/reportAccess';
 import PageHeader from '../components/PageHeader';
 import SupplierReportsSection from '../components/reports/SupplierReportsSection';
 import ReportLibrary from '../components/reports/ReportLibrary';
+import SiteExpenditureSection from '../components/reports/SiteExpenditureSection';
 import { isProcurementHead } from '@fossil/shared';
 import { ReportCard, ReportsTabRow, TOOLBAR_BUTTON, TOOLBAR_SELECT } from '../components/reports/ReportParts';
 
@@ -21,7 +22,7 @@ type ChartConfig = {
   data: { label: string; value: number }[];
 };
 
-type ReportTab = 'overview' | 'periodic' | 'suppliers';
+type ReportTab = 'overview' | 'periodic' | 'sites' | 'suppliers';
 
 /** Roles the daily, weekly and monthly reports are for; the API decides each one's scope. */
 const PERIODIC_REPORT_ROLES = ['procurement_officer', 'department_head', 'finance', 'coo', 'admin'];
@@ -277,6 +278,7 @@ export default function Reports() {
   const [dateRange, setDateRange] = useState('month');
   const showSupplierReports = canViewSupplierReports(user);
   const showPeriodicReports = PERIODIC_REPORT_ROLES.includes(user?.role) || isProcurementHead(user);
+  const showSiteExpenditure = canViewSiteExpenditure(user);
 
   const requestedTab = searchParams.get('tab');
   const activeTab: ReportTab =
@@ -284,7 +286,9 @@ export default function Reports() {
       ? 'suppliers'
       : showPeriodicReports && requestedTab === 'periodic'
         ? 'periodic'
-        : 'overview';
+        : showSiteExpenditure && requestedTab === 'sites'
+          ? 'sites'
+          : 'overview';
 
   const setActiveTab = (tab: ReportTab) => {
     if (tab === 'overview') {
@@ -299,11 +303,14 @@ export default function Reports() {
       ? 'Supplier registry, spend, compliance, and evaluation insights.'
       : activeTab === 'periodic'
         ? 'Every procurement report by name: pick one, filter it, then read, print or download it.'
-        : 'Spend trends and operational statistics.';
+        : activeTab === 'sites'
+          ? 'Total expenditure for a site, or for every site, to read here or download.'
+          : 'Spend trends and operational statistics.';
 
   const tabList = [
     { id: 'overview' as const, label: 'Overview' },
     ...(showPeriodicReports ? [{ id: 'periodic' as const, label: 'Procurement reports' }] : []),
+    ...(showSiteExpenditure ? [{ id: 'sites' as const, label: 'Sites' }] : []),
     ...(showSupplierReports ? [{ id: 'suppliers' as const, label: 'Suppliers' }] : [])
   ];
 
@@ -335,6 +342,8 @@ export default function Reports() {
         <OverviewReportsSection tabs={tabs} dateRange={dateRange} onDateRangeChange={setDateRange} />
       ) : activeTab === 'periodic' ? (
         <ReportLibrary tabs={tabs} />
+      ) : activeTab === 'sites' ? (
+        <SiteExpenditureSection tabs={tabs} />
       ) : (
         <SupplierReportsSection tabs={tabs} />
       )}

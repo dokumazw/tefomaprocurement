@@ -5,7 +5,7 @@
  *
  * Built from the helpers in rules.ts; see that file for the conventions.
  */
-import { SITE_STATUS, SITE_TYPES } from '../constants/sites.js';
+import { SITE_IMPORT_MAX_ROWS, SITE_IMPORT_NO, SITE_IMPORT_YES, SITE_STATUS, SITE_TYPES } from '../constants/sites.js';
 import { USER_ROLE_VALUES } from '../constants/roles.js';
 import { USER_STATUS } from '../constants/statuses.js';
 import {
@@ -54,6 +54,57 @@ export function validateSite(input: SiteInput, { isNew = true }: { isNew?: boole
   v.add('city', maxLength(address.city, 80, 'City'));
   v.add('province', maxLength(address.province, 80, 'Province'));
   v.add('postalCode', maxLength(address.postalCode, 20, 'Postal code'));
+  return v.errors;
+}
+
+export interface SiteImportRow {
+  code?: unknown;
+  name?: unknown;
+  city?: unknown;
+  province?: unknown;
+  /** Yes or No; blank leaves an existing site as it is, and means No for a new one. */
+  hasStore?: unknown;
+}
+
+/**
+ * Upload sites from a spreadsheet: `sites.0.code` for one row's field, `sites`
+ * for the sheet as a whole. Every row needs a code and a name, and a code may
+ * appear only once in the sheet.
+ */
+export function validateSiteImport(input: { sites?: unknown }): FieldErrors {
+  const v = new FormErrors();
+  const rows: unknown[] = Array.isArray(input.sites) ? input.sites : [];
+  if (rows.length === 0) {
+    v.add('sites', 'Add at least one site to upload');
+    return v.errors;
+  }
+  if (rows.length > SITE_IMPORT_MAX_ROWS) {
+    v.add('sites', `Upload ${SITE_IMPORT_MAX_ROWS} sites or fewer at a time`);
+    return v.errors;
+  }
+  const firstRowOf = new Map<string, number>();
+  rows.forEach((raw, i) => {
+    const row: SiteImportRow = raw && typeof raw === 'object' ? (raw as SiteImportRow) : {};
+    const prefix = `sites.${i}`;
+    const code = text(row.code).toUpperCase();
+    const repeated = code && firstRowOf.has(code) ? firstRowOf.get(code)! : null;
+    if (code && repeated === null) firstRowOf.set(code, i);
+    v.add(
+      `${prefix}.code`,
+      required(row.code, 'Enter a site code'),
+      pattern(row.code, /^[A-Za-z0-9][A-Za-z0-9_-]*$/, 'Use letters, numbers, dashes or underscores only in the code'),
+      maxLength(row.code, TEXT_LIMITS.code, 'Code'),
+      // Sheet rows are numbered from 2: row 1 is the header.
+      repeated !== null ? `Code ${code} is already on row ${repeated + 2}` : ''
+    );
+    v.add(`${prefix}.name`, required(row.name, 'Enter the site name'), maxLength(row.name, TEXT_LIMITS.name, 'Name'));
+    v.add(`${prefix}.city`, maxLength(row.city, 80, 'City'));
+    v.add(`${prefix}.province`, maxLength(row.province, 80, 'Province'));
+    v.add(
+      `${prefix}.hasStore`,
+      oneOf(text(row.hasStore).toLowerCase(), [...SITE_IMPORT_YES, ...SITE_IMPORT_NO], 'Use Yes or No for "Has store"')
+    );
+  });
   return v.errors;
 }
 

@@ -148,6 +148,8 @@ export interface RequisitionFormInput {
   requiredDate?: unknown;
   notes?: unknown;
   siteId?: unknown;
+  /** The site the request is raised for, which its cost is reported against. */
+  forSiteId?: unknown;
   items?: unknown;
 }
 
@@ -170,6 +172,7 @@ export function validateRequisition(
   v.add('requiredDate', notPast(input.requiredDate, 'Required date', now));
   v.add('notes', maxLength(input.notes, TEXT_LIMITS.long, 'Notes'));
   v.add('siteId', objectId(input.siteId, 'Choose a site from the list'));
+  v.add('forSiteId', objectId(input.forSiteId, 'Choose a site from the list'));
 
   const items = input.items;
   if (items !== undefined && items !== null && !Array.isArray(items)) {

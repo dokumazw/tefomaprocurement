@@ -1,7 +1,8 @@
-﻿import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+﻿import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useToast } from './Toast';
 import { useAuth } from '../context/AuthContext';
 import api from '../lib/api';
+import { sitesAPI } from '../services/sites.service';
 import { Plus, Package, Save } from 'lucide-react';
 import { formatCurrency } from '../lib/constants';
 import { getCurrentSbuCurrency } from '../lib/sbu';
@@ -32,6 +33,8 @@ const toPayload = (data: any) => ({
   description: data.description,
   justification: data.description,
   urgency: data.urgency,
+  // The site the request is raised for; left out, the API uses the requester's own.
+  ...(data.forSiteId ? { forSiteId: data.forSiteId } : {}),
   items: (data.items || [])
     .filter((item: any) => item.description.trim())
     .map((item: any) => ({
@@ -83,8 +86,31 @@ const RequisitionForm = forwardRef<RequisitionFormHandle, {
     workOrder: '',
     description: '',
     urgency: 'normal',
+    forSiteId: '',
     items: [] as RequisitionItem[]
   });
+  // The sites a request can be raised for. The form starts on the requester's
+  // own site, or head office, which is also what the API uses when none is sent.
+  const [siteOptions, setSiteOptions] = useState<any[]>([]);
+  const defaultSiteId = useRef('');
+  useEffect(() => {
+    let cancelled = false;
+    sitesAPI
+      .options()
+      .then((res: any) => {
+        if (cancelled) return;
+        setSiteOptions(res.data.data || []);
+        defaultSiteId.current = res.data.defaultSiteId || '';
+        setFormData((current: any) => (current.forSiteId ? current : { ...current, forSiteId: defaultSiteId.current }));
+      })
+      // Without the list the request still goes through, on the requester's own site.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const chosenSite = siteOptions.find((site: any) => site._id === formData.forSiteId);
+  const siteName = (site: any) => (site ? `${site.code} · ${site.name}` : '');
   // Which line the item drawer is open on: an index to edit it, 'new' to add one.
   const [editingItem, setEditingItem] = useState<number | 'new' | null>(null);
   const [removingItem, setRemovingItem] = useState<number | null>(null);
@@ -109,6 +135,7 @@ const RequisitionForm = forwardRef<RequisitionFormHandle, {
   const dirty =
     !!(formData.title.trim() || formData.description.trim() || formData.workOrder.trim()) ||
     formData.urgency !== 'normal' ||
+    formData.forSiteId !== defaultSiteId.current ||
     formData.items.length > 0;
 
   // A stray click on the backdrop should not throw away a half-filled form.
@@ -299,6 +326,25 @@ const RequisitionForm = forwardRef<RequisitionFormHandle, {
             </select>
             <FieldError message={validation.errors.urgency} />
           </div>
+
+          {siteOptions.length > 0 && (
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Site</label>
+              <select
+                value={formData.forSiteId}
+                onChange={(e: any) => setFormData({ ...formData, forSiteId: e.target.value })}
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                {...validation.invalid('forSiteId')}
+              >
+                {!defaultSiteId.current && <option value="">Select a site</option>}
+                {siteOptions.map((site: any) => (
+                  <option key={site._id} value={site._id}>{siteName(site)}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500">The site this request is for. Its cost is reported against this site.</p>
+              <FieldError message={validation.errors.forSiteId} />
+            </div>
+          )}
         </div>
         )}
 
@@ -431,6 +477,12 @@ const RequisitionForm = forwardRef<RequisitionFormHandle, {
                 <dt className="text-gray-500">Urgency</dt>
                 <dd className="text-gray-900">{formData.urgency === 'high' ? 'High Priority' : 'Normal'}</dd>
               </div>
+              {chosenSite && (
+                <div className="md:col-span-2">
+                  <dt className="text-gray-500">Site</dt>
+                  <dd className="text-gray-900">{siteName(chosenSite)}</dd>
+                </div>
+              )}
             </dl>
 
             <div className="overflow-x-auto rounded-xl border border-gray-100">
