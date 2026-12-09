@@ -5,6 +5,7 @@ import { PETTY_CASH_MARKABLE_STATUSES, formatCurrency, isPettyCashRoute, text, v
 import { PurchaseRequisition } from '../../models/index.js';
 import { createAuditLog } from '../../middleware/index.js';
 import { refuseInvalid } from '../../lib/validation.js';
+import { refuseIfAssignedElsewhere } from '../../lib/officerAssignment.js';
 import {
   checkPettyCashLimit,
   describeAmount,
@@ -48,6 +49,9 @@ const markForPettyCash = async (req: Request, res: Response): Promise<any> => {
           'It must have reached procurement and not yet be sourced.'
       });
     }
+
+    // Marking one still pending acceptance accepts it, so it is the assigned officer's to do.
+    if (refuseIfAssignedElsewhere(res, requisition, req.user)) return;
 
     if (await hasSourcingStarted(requisition._id)) {
       return res.status(400).json({

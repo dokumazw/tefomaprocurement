@@ -65,9 +65,17 @@ export default function PettyCashPanel({ requisition, onChanged }: { requisition
   const isProcurement = user?.role === 'procurement_officer' || isProcurementHead(user);
 
   const onPettyCash = requisition?.purchaseRoute === 'petty_cash';
+  // Marking one awaiting acceptance accepts it: not for an officer stores sent it past.
+  const userId = String(user?._id || user?.id || '');
+  const assignedElsewhere =
+    user?.role === 'procurement_officer' &&
+    requisition?.status === 'pending_acceptance' &&
+    !!requisition?.assignedOfficer &&
+    String(requisition.assignedOfficer._id || requisition.assignedOfficer) !== userId;
   // Nothing sourced yet: no RFQ and no purchase order.
   const markable =
     isProcurement &&
+    !assignedElsewhere &&
     !onPettyCash &&
     PETTY_CASH_MARKABLE_STATUSES.includes(requisition?.status) &&
     !requisition?.rfq &&
