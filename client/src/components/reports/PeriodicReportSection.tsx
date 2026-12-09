@@ -7,7 +7,7 @@ import { useToast } from '../Toast';
 import { ReportCard, ReportsTabRow, TOOLBAR_BUTTON } from './ReportParts';
 import ReportTable from './ReportTable';
 import { formatReportCell, reportLocalDate, shiftReportDate, REPORT_TIME_ZONE } from '../../lib/reportFormat';
-import { downloadReportExcel, saveBlob, scopeText, type ReportDocument } from '../../lib/reportExport';
+import { saveBlob, scopeText, type ReportDocument } from '../../lib/reportExport';
 
 type Period = 'daily' | 'weekly' | 'monthly';
 
@@ -69,26 +69,17 @@ export default function PeriodicReportSection({ tabs, onBack }: { tabs?: React.R
   const nextDate = shownDate ? shiftReportDate(shownDate, period, 1) : '';
   const nextDisabled = !shownDate || nextDate > today;
 
-  const downloadPdf = async () => {
+  // Both files are made by the API, which records the download in the audit log.
+  // The Excel copy lists every row of the longest tables, which the screen and PDF shorten.
+  const download = async (kind: 'pdf' | 'xlsx') => {
     if (!report) return;
     try {
-      setDownloading('pdf');
-      const res = await api.get('/reports/periodic/pdf', { params: { period, date: report.startDate }, responseType: 'blob' });
-      const name = /filename="([^"]+)"/.exec(String(res.headers?.['content-disposition'] || ''))?.[1] || `procurement-report-${period}-${report.startDate}.pdf`;
+      setDownloading(kind);
+      const res = await api.get(`/reports/periodic/${kind}`, { params: { period, date: report.startDate }, responseType: 'blob' });
+      const name = /filename="([^"]+)"/.exec(String(res.headers?.['content-disposition'] || ''))?.[1] || `procurement-report-${period}-${report.startDate}.${kind}`;
       saveBlob(res.data, name);
     } catch {
-      showToast('The PDF could not be made. Please try again.', 'error');
-    } finally {
-      setDownloading('');
-    }
-  };
-  const downloadExcel = async () => {
-    if (!report) return;
-    try {
-      setDownloading('xlsx');
-      await downloadReportExcel(report, `procurement-report-${period}-${report.startDate}.xlsx`);
-    } catch {
-      showToast('The Excel file could not be made. Please try again.', 'error');
+      showToast(`The ${kind === 'pdf' ? 'PDF' : 'Excel file'} could not be made. Please try again.`, 'error');
     } finally {
       setDownloading('');
     }
@@ -112,11 +103,11 @@ export default function PeriodicReportSection({ tabs, onBack }: { tabs?: React.R
   return (
     <div>
       <ReportsTabRow tabs={tabs}>
-        <button type="button" onClick={downloadPdf} disabled={!report || !!downloading} className={`${TOOLBAR_BUTTON} disabled:opacity-50`}>
+        <button type="button" onClick={() => download('pdf')} disabled={!report || !!downloading} className={`${TOOLBAR_BUTTON} disabled:opacity-50`}>
           {downloading === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           PDF
         </button>
-        <button type="button" onClick={downloadExcel} disabled={!report || !!downloading} className={`${TOOLBAR_BUTTON} disabled:opacity-50`}>
+        <button type="button" onClick={() => download('xlsx')} disabled={!report || !!downloading} className={`${TOOLBAR_BUTTON} disabled:opacity-50`}>
           {downloading === 'xlsx' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
           Excel
         </button>
