@@ -10,9 +10,11 @@ import {
 } from '../../models/index.js';
 import { isProcurementHead } from '@fossil/shared';
 import { listPendingAuthorizations } from '../../services/pendingAuthorization.service.js';
+import { countPendingHodApprovals } from '../../services/quotationHodApproval.service.js';
 import { countRfqsAwaitingQuote } from './getStats.controller.js';
 import { awaitingActivationFilter } from '../../services/supplierActivation.service.js';
 import { awaitingReceiptFilter } from '../../services/awaitingReceipt.service.js';
+import { awaitingPettyCashReceiptFilter } from '../../services/pettyCash.service.js';
 
 /**
  * Counts of work waiting on the signed-in user, for the sidebar badges.
@@ -127,6 +129,12 @@ const getActionCounts = async (req: Request, res: Response): Promise<any> => {
     if (['department_head', 'finance', 'coo'].includes(role)) {
       pending['/app/approvals'] = countPendingApprovals(user);
     }
+    if (role === 'department_head') {
+      // Plus the selected quotations awaiting this head's approval: the same
+      // function builds the list the Approvals page shows (quotation-approvals/pending).
+      const pos = pending['/app/approvals'];
+      pending['/app/approvals'] = Promise.all([pos, countPendingHodApprovals(user)]).then(([a, b]) => a + b);
+    }
 
     // ── Requisitions ──
     if (procurement) {
@@ -178,6 +186,10 @@ const getActionCounts = async (req: Request, res: Response): Promise<any> => {
         status: { $in: ['submitted', 'under_review'] },
         isDeleted: false
       }).exec();
+
+      // Mirrors petty-cash/getPettyCashRegister?state=awaiting_receipt:
+      // petty cash purchases whose receipt procurement has still to record.
+      pending['/app/petty-cash'] = PurchaseRequisition.countDocuments(awaitingPettyCashReceiptFilter()).exec();
     }
 
     // ── Supplier onboarding ──
@@ -190,9 +202,10 @@ const getActionCounts = async (req: Request, res: Response): Promise<any> => {
 
     if (procHead) {
       // Mirrors procurement/getPendingAuthorizations, less the ones this user
-      // selected themselves: they cannot authorize those, so it is not their work.
+      // selected themselves and the ones still with the requesting department
+      // head: they cannot authorize those yet, so it is not their work.
       pending['/app/authorizations'] = listPendingAuthorizations(user._id).then(
-        (items) => items.filter((p) => !p.selectedByMe).length
+        (items) => items.filter((p) => p.actionable).length
       );
     }
 

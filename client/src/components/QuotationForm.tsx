@@ -13,6 +13,7 @@ import FactsCard from './supplier/FactsCard';
 import FieldError from './FieldError';
 import { serverFieldErrors, useFormValidation } from '../lib/useFormValidation';
 import { TEXT_LIMITS, firstError, hasErrors, lineField, validateQuotation, type FieldErrors } from '@fossil/shared';
+import ResponsiveTable from './ResponsiveTable';
 
 const STEPS = [
   { label: 'Prices', description: 'A unit price for every item' },
@@ -286,7 +287,7 @@ const QuotationForm = forwardRef<QuotationFormHandle, {
             {/* Items Pricing */}
             <div>
               <label className="text-sm font-medium text-gray-700 mb-3 block">Item Pricing</label>
-              <div className="overflow-x-auto">
+              <ResponsiveTable>
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr>
@@ -421,7 +422,7 @@ const QuotationForm = forwardRef<QuotationFormHandle, {
                     </tr>
                   </tfoot>
                 </table>
-              </div>
+              </ResponsiveTable>
               <FieldError message={validation.errors.items} />
             </div>
           </>
@@ -503,7 +504,7 @@ const QuotationForm = forwardRef<QuotationFormHandle, {
               ]}
             />
 
-            <div className="overflow-x-auto">
+            <ResponsiveTable>
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr>
@@ -553,7 +554,7 @@ const QuotationForm = forwardRef<QuotationFormHandle, {
                   </tr>
                 </tfoot>
               </table>
-            </div>
+            </ResponsiveTable>
 
             {formData.notes && (
               <div className="text-sm">

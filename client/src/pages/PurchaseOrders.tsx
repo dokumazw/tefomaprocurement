@@ -5,7 +5,8 @@ import { formatCurrency } from '../lib/constants';
 import { getCurrentSbuCurrency } from '../lib/sbu';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
-import { isProcurementHead } from '@fossil/shared';
+import { PAYMENT_BASIS_FILTER_LABELS, isProcurementHead } from '@fossil/shared';
+import { CreditDueNote, PaymentBasisBadge } from '../components/PaymentBasisFields';
 import FilterSelect from '../components/FilterSelect';
 import PageHeader from '../components/PageHeader';
 import { 
@@ -27,6 +28,7 @@ import TableSkeleton from '../components/TableSkeleton';
 import { CreatePurchaseOrderDrawer } from '../components/PurchaseOrderForm';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagination';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 const statusColors: any = {
   draft: 'bg-gray-100 text-gray-700',
@@ -70,6 +72,8 @@ export default function PurchaseOrders() {
   // The box shows what's typed; the list is fetched once typing pauses.
   const search = useDebouncedValue(searchInput);
   const [statusFilter, setStatusFilter] = useState<any>('');
+  // Cash, credit or not stated; finance can also ask for credit orders delivered and not yet paid.
+  const [paymentFilter, setPaymentFilter] = useState('');
   const [submitting, setSubmitting] = useState<any>(null);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
@@ -115,11 +119,11 @@ export default function PurchaseOrders() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, paymentFilter]);
 
   useEffect(() => {
     fetchOrders();
-  }, [page, limit, search, statusFilter, isFinance, isCoo]);
+  }, [page, limit, search, statusFilter, paymentFilter, isFinance, isCoo]);
 
   const fetchOrders = async () => {
     try {
@@ -130,6 +134,7 @@ export default function PurchaseOrders() {
       const response = await apiToUse.getPurchaseOrders({ 
         search, 
         status: statusFilter,
+        payment: paymentFilter || undefined,
         page,
         limit
       });
@@ -217,19 +222,39 @@ export default function PurchaseOrders() {
               value={statusFilter}
               onChange={setStatusFilter}
             />
+            {/* The COO's list is their approval queue, which takes no filters. */}
+            {!isCoo && (
+              <FilterSelect
+                size="sm"
+                label="Payment"
+                options={[
+                  { value: '', label: 'All' },
+                  { value: 'credit', label: PAYMENT_BASIS_FILTER_LABELS.credit },
+                  { value: 'cash', label: PAYMENT_BASIS_FILTER_LABELS.cash },
+                  { value: 'not_stated', label: PAYMENT_BASIS_FILTER_LABELS.not_stated },
+                  ...(isFinance
+                    ? [{ value: 'credit_unpaid', label: PAYMENT_BASIS_FILTER_LABELS.credit_unpaid }]
+                    : [])
+                ]}
+                value={paymentFilter}
+                onChange={setPaymentFilter}
+                className={isFinance ? 'md:w-72' : undefined}
+              />
+            )}
           </div>
         </div>
       </div>
 
       {/* Orders Table */}
       <div>
-        <div className="overflow-x-auto">
+        <ResponsiveTable>
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr>
                 <th className="text-left py-2 px-3 text-xs font-medium text-white uppercase tracking-wide bg-primary border-b border-primary whitespace-nowrap">PO Number</th>
                 <th className="text-left py-2 px-3 text-xs font-medium text-white uppercase tracking-wide bg-primary border-b border-primary whitespace-nowrap">Supplier</th>
                 <th className="text-left py-2 px-3 text-xs font-medium text-white uppercase tracking-wide bg-primary border-b border-primary whitespace-nowrap">Total Amount</th>
+                <th className="text-left py-2 px-3 text-xs font-medium text-white uppercase tracking-wide bg-primary border-b border-primary whitespace-nowrap">Payment</th>
                 <th className="text-left py-2 px-3 text-xs font-medium text-white uppercase tracking-wide bg-primary border-b border-primary whitespace-nowrap">Expected Delivery</th>
                 <th className="text-left py-2 px-3 text-xs font-medium text-white uppercase tracking-wide bg-primary border-b border-primary whitespace-nowrap">Status</th>
                 <th className="text-left py-2 px-3 text-xs font-medium text-white uppercase tracking-wide bg-primary border-b border-primary whitespace-nowrap">Created</th>
@@ -237,9 +262,9 @@ export default function PurchaseOrders() {
               </tr>
             </thead>
             {loading ? (
-              <TableSkeleton cols={7} />
+              <TableSkeleton cols={8} />
             ) : orders.length === 0 ? (
-              <tbody><tr><td colSpan={7} className="text-center py-12 text-gray-500">
+              <tbody><tr><td colSpan={8} className="text-center py-12 text-gray-500">
                 <ShoppingCart className="h-12 w-12 text-gray-300 mx-auto mb-4" />
                 <p className="text-lg font-medium text-gray-900">No purchase orders found</p>
                 <p className="mt-1">Create your first purchase order to get started</p>
@@ -261,6 +286,16 @@ export default function PurchaseOrders() {
                           <DollarSign className="h-4 w-4 text-gray-400" />
                           {formatCurrency(order.totalAmount, order.currency || order.quotation?.currency || getCurrentSbuCurrency())}
                         </div>
+                      </td>
+                      <td className="py-2 px-3 border-b border-gray-100">
+                        <PaymentBasisBadge order={order} />
+                        {order.creditPaymentDue && (
+                          <CreditDueNote
+                            dueDate={order.creditPaymentDue.dueDate}
+                            daysOverdue={order.creditPaymentDue.daysOverdue}
+                            className="block mt-1 text-xs"
+                          />
+                        )}
                       </td>
                       <td className="py-2 px-3 border-b border-gray-100 text-gray-600">
                         <div className="flex items-center gap-1">
@@ -322,7 +357,7 @@ export default function PurchaseOrders() {
               </tbody>
             )}
           </table>
-        </div>
+        </ResponsiveTable>
         {!loading && <Pagination
           page={page}
           pages={pagination.pages}

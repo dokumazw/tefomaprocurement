@@ -63,6 +63,12 @@ export function journeyStatus(req: any): { label: string; className: string; hin
   if (req.status === 'cancelled' || req.status === 'rejected') {
     return { label: REQUISITION_STATUS_LABELS[req.status], className: REQUISITION_STATUS_COLORS[req.status], hint };
   }
+  // Bought from petty cash: no RFQ or order, just the purchase and its receipt.
+  if (req.purchaseRoute === 'petty_cash') {
+    return req.pettyCash?.recordedAt || req.status === 'completed'
+      ? { label: 'Bought (petty cash)', className: 'bg-emerald-100 text-emerald-700' }
+      : { label: 'Petty cash · awaiting receipt', className: 'bg-amber-100 text-amber-700' };
+  }
   // A restock's goods go onto the shelf, so delivered is the end of it.
   if (req.restock && req.itemsDeliveredToStores) return { label: 'In stock', className: 'bg-emerald-100 text-emerald-700', hint };
   if (req.itemsCollected) return { label: 'Collected', className: 'bg-emerald-100 text-emerald-700', hint };
@@ -114,6 +120,19 @@ export function journeySteps(req: any): JourneyStep[] {
 
   if (req.status === 'fulfilled') {
     steps.push({ label: 'Issued from stock', done: true });
+    return steps;
+  }
+
+  // Bought from petty cash instead of through an RFQ and purchase order.
+  if (req.purchaseRoute === 'petty_cash') {
+    const latest = (action: string) =>
+      [...(req.statusHistory || [])].reverse().find((h: any) => h.action === action)?.timestamp;
+    const recorded = req.pettyCash?.recordedAt || (req.status === 'completed' ? latest('petty_cash_recorded') : undefined);
+    steps.push(
+      { label: 'Procurement', done: true, note: shortDate(historyDate(req, 'accepted') || req.pettyCash?.markedAt) },
+      { label: 'Petty cash', done: true, note: shortDate(req.pettyCash?.markedAt || latest('petty_cash_marked')) },
+      { label: 'Receipt recorded', done: !!recorded, note: shortDate(recorded) }
+    );
     return steps;
   }
 

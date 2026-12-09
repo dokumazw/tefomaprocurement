@@ -35,6 +35,7 @@ const BankChanges = lazyPage(() => import('./pages/BankChanges'));
 const Performance = lazyPage(() => import('./pages/suppliers/Performance'));
 const Compliance = lazyPage(() => import('./pages/suppliers/Compliance'));
 const Evaluations = lazyPage(() => import('./pages/suppliers/Evaluations'));
+const Contracts = lazyPage(() => import('./pages/Contracts'));
 const PurchaseOrders = lazyPage(() => import('./pages/PurchaseOrders'));
 const PurchaseOrderDetail = lazyPage(() => import('./pages/PurchaseOrderDetail'));
 
@@ -51,6 +52,7 @@ const Budgets = lazyPage(() => import('./pages/Budgets'));
 const Invoices = lazyPage(() => import('./pages/Invoices'));
 const InvoiceDetail = lazyPage(() => import('./pages/InvoiceDetail'));
 const Payments = lazyPage(() => import('./pages/Payments'));
+const PettyCash = lazyPage(() => import('./pages/PettyCash'));
 
 // Stores Pages
 const Deliveries = lazyPage(() => import('./pages/Deliveries'));
@@ -207,6 +209,13 @@ function App() {
                 <Evaluations />
               </AppLayout>
             } />
+            {/* Supplier contracts across suppliers. Procurement manages them on
+                each supplier's page; the COO, finance and the administrator read. */}
+            <Route path="/app/contracts" element={
+              <AppLayout allowedRoles={['admin', 'procurement_officer', 'coo', 'finance']}>
+                <Contracts />
+              </AppLayout>
+            } />
             <Route path="/app/suppliers/reports" element={
               <Navigate to="/app/reports?tab=suppliers" replace />
             } />
@@ -314,6 +323,12 @@ function App() {
             <Route path="/app/payments" element={
               <AppLayout allowedRoles={['finance']}>
                 <Payments />
+              </AppLayout>
+            } />
+            {/* Petty cash register: procurement works it; finance, the COO and the administrator read it. */}
+            <Route path="/app/petty-cash" element={
+              <AppLayout allowedRoles={['procurement_officer', 'finance', 'coo', 'admin']}>
+                <PettyCash />
               </AppLayout>
             } />
 

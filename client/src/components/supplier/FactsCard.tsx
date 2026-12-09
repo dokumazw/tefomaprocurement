@@ -29,10 +29,10 @@ export default function FactsCard({
         {facts.map((fact) => (
           <div key={fact.label} className={`min-w-0 ${fact.wide ? 'col-span-2' : ''}`}>
             <dt className="text-[11px] uppercase tracking-wide text-gray-400">{fact.label}</dt>
-            <dd className={`mt-0.5 text-sm font-medium text-gray-900 ${fact.wide ? 'break-words' : 'truncate'}`} title={typeof fact.value === 'string' ? fact.value : undefined}>
+            <dd className={`mt-0.5 text-sm font-medium text-gray-900 ${fact.wide ? 'break-words' : 'break-words sm:truncate'}`} title={typeof fact.value === 'string' ? fact.value : undefined}>
               {fact.value}
             </dd>
-            {fact.sub && <dd className="text-xs text-gray-500 truncate" title={fact.sub}>{fact.sub}</dd>}
+            {fact.sub && <dd className="text-xs text-gray-500 break-words sm:truncate" title={fact.sub}>{fact.sub}</dd>}
           </div>
         ))}
       </dl>

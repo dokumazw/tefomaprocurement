@@ -24,6 +24,7 @@ import {
 } from '@fossil/shared';
 import FieldError from '../components/FieldError';
 import { useFormValidation } from '../lib/useFormValidation';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 type Collector = { name: string; idNumber: string; department: string; contactNumber: string };
 
@@ -297,7 +298,7 @@ export default function StoreRequisitions() {
 
       {/* List */}
       <div>
-          <div className="overflow-x-auto">
+          <ResponsiveTable>
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr>
@@ -407,7 +408,7 @@ export default function StoreRequisitions() {
               </tbody>
               )}
             </table>
-          </div>
+          </ResponsiveTable>
           {!loading && <Pagination
             page={page}
             pages={pagination.pages}

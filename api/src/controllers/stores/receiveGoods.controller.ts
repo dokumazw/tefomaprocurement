@@ -8,6 +8,52 @@ import { notifyUsersByRole, notifySupplier, notifyUsersByDepartment, createNotif
 import { resolveSiteId, findOrCreateInventory } from '../../lib/siteScope.js';
 import { catalogItemForOrderLine } from '../../services/storesRequisitionProcess.service.js';
 
+/**
+ * What arrived on a GRV that leaves the order partly received, and what is
+ * still outstanding on each line, for procurement and the requester. Read
+ * after the order's received quantities have been updated for this GRV.
+ */
+function partialDeliveryNotice(po: any, delivery: any) {
+  const arrived = (delivery.items || [])
+    .filter((line: any) => (Number(line.quantityReceived) || 0) > 0)
+    .map((line: any) => {
+      const poItem = line.poItem ? (po.items as any).id(line.poItem) : null;
+      const received = Number(line.quantityReceived) || 0;
+      const rejected = Math.min(received, Number(line.quantityRejected) || 0);
+      return { description: line.description || poItem?.description || 'Item', unit: poItem?.unit || '', received, rejected };
+    });
+  const outstanding = (po.items as any[])
+    .map((poItem: any) => ({
+      description: poItem.description || 'Item',
+      unit: poItem.unit || '',
+      ordered: Number(poItem.quantity) || 0,
+      outstanding: Math.max(0, (Number(poItem.quantity) || 0) - (Number(poItem.quantityReceived) || 0))
+    }))
+    .filter((line) => line.outstanding > 0);
+
+  const qty = (n: number, unit: string) => `${n}${unit ? ` ${unit}` : ''}`;
+  const arrivedText = arrived
+    .map((l: any) => `${l.description} ${qty(l.received, l.unit)}${l.rejected > 0 ? ` (${l.rejected} rejected)` : ''}`)
+    .join('; ');
+  const outstandingText = outstanding
+    .map((l) => `${l.description} ${qty(l.outstanding, l.unit)} of ${l.ordered}`)
+    .join('; ');
+
+  return {
+    message:
+      `Purchase Order ${po.poNumber} was partly delivered (GRV ${delivery.grvNumber || 'pending'}). ` +
+      `Arrived: ${arrivedText || 'nothing accepted'}. Still outstanding: ${outstandingText}.`,
+    metadata: {
+      poNumber: po.poNumber,
+      grvNumber: delivery.grvNumber,
+      deliveryId: String(delivery._id),
+      isPartialDelivery: true,
+      arrived,
+      outstanding
+    }
+  };
+}
+
 /** What stores accepted and rejected on one GRV, told to the supplier. */
 function receiptNoticeForSupplier(po: any, delivery: any, allReceived: boolean, receivedBy: unknown) {
   const lines = (delivery.items || []).map((line: any) => {
@@ -350,16 +396,47 @@ const receiveGoods = async (req: Request, res: Response): Promise<any> => {
       await notifySupplier(po.supplier, receiptNoticeForSupplier(po, delivery, allReceived, req.user!._id));
     }
 
-    // Notify procurement about goods received
-    await notifyUsersByRole('procurement_officer', {
-      type: 'goods_received',
-      title: 'Goods Received',
-      message: `Goods have been received for Purchase Order ${po.poNumber}. GRV: ${delivery.grvNumber || 'Pending'}`,
-      entity: 'Delivery',
-      entityId: delivery._id,
-      relatedUser: req.user!._id,
-      metadata: { poNumber: po.poNumber, grvNumber: delivery.grvNumber }
-    });
+    if (allReceived) {
+      // Notify procurement about goods received
+      await notifyUsersByRole('procurement_officer', {
+        type: 'goods_received',
+        title: 'Goods Received',
+        message: `Goods have been received for Purchase Order ${po.poNumber}. GRV: ${delivery.grvNumber || 'Pending'}`,
+        entity: 'Delivery',
+        entityId: delivery._id,
+        relatedUser: req.user!._id,
+        metadata: { poNumber: po.poNumber, grvNumber: delivery.grvNumber }
+      });
+    } else {
+      // A partial delivery says so, with what arrived and what is still owed,
+      // to procurement (in place of the plain "Goods Received") and to the
+      // requester, who otherwise heard nothing until the order was complete.
+      const notice = partialDeliveryNotice(po, delivery);
+      await notifyUsersByRole('procurement_officer', {
+        type: 'goods_partially_received',
+        title: 'Partial delivery received',
+        message: notice.message,
+        entity: 'PurchaseOrder',
+        entityId: po._id,
+        relatedUser: req.user!._id,
+        metadata: notice.metadata
+      });
+      const requisition: any = po.purchaseRequisition
+        ? await PurchaseRequisition.findById(po.purchaseRequisition).select('requestedBy requisitionNumber').lean()
+        : null;
+      if (requisition?.requestedBy) {
+        await createNotification({
+          recipient: requisition.requestedBy,
+          type: 'goods_partially_received',
+          title: 'Part of your order has arrived',
+          message: `${notice.message} You will be told when the rest arrives.`,
+          entity: 'PurchaseRequisition',
+          entityId: requisition._id,
+          relatedUser: req.user!._id,
+          metadata: { ...notice.metadata, requisitionNumber: requisition.requisitionNumber }
+        });
+      }
+    }
 
     await createAuditLog({
       action: 'create',

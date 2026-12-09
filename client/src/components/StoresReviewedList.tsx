@@ -10,6 +10,7 @@ import FilterSelect from './FilterSelect';
 import TableSkeleton from './TableSkeleton';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagination';
 import { cn } from '../../lib/utils';
+import ResponsiveTable from './ResponsiveTable';
 
 const STAGES = [
   { value: '', label: 'All' },
@@ -111,7 +112,7 @@ export default function StoresReviewedList() {
         <FilterSelect size="sm" label="Stage" options={STAGES} value={stage} onChange={setStage} />
       </div>
 
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -207,7 +208,7 @@ export default function StoresReviewedList() {
             </tbody>
           )}
         </table>
-      </div>
+      </ResponsiveTable>
       {!loading && <Pagination
         page={page}
         pages={pagination.pages}

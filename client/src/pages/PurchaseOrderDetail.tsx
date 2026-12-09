@@ -6,12 +6,16 @@ import { useAuth } from '../context/AuthContext';
 import { formatCurrency } from '../lib/constants';
 import { cooThresholdLabel, usdEquivalentLabel } from '../lib/cooApproval';
 import { PO_CANCELLATION_REASONS, TEXT_LIMITS, isProcurementHead, validatePurchaseOrderDecision } from '@fossil/shared';
+import { canEditPaymentBasis, paymentBasisLabel, supplierHasOrderDocument, validatePaymentBasis } from '@fossil/shared';
+import PaymentBasisFields, { EMPTY_PAYMENT_BASIS, formatDayKey, type PaymentBasisValues } from '../components/PaymentBasisFields';
 import PageHeader from '../components/PageHeader';
 import FieldError from '../components/FieldError';
 import { serverFieldErrors, useFormValidation } from '../lib/useFormValidation';
 import Modal from '../components/Modal';
 import CancelWorkflowModal from '../components/CancelWorkflowModal';
+import ApprovalTiming from '../components/ApprovalTiming';
 import { canCancelPurchaseOrder, purchaseOrderCancelApiBase } from '../lib/cancellationAccess';
+import ResponsiveTable from '../components/ResponsiveTable';
 import { 
   ShoppingCart, 
   CheckCircle,
@@ -61,6 +65,11 @@ export default function PurchaseOrderDetail() {
   const [decision, setDecision] = useState<'approve' | 'reject' | null>(null);
   const [decisionComment, setDecisionComment] = useState('');
   const [deciding, setDeciding] = useState(false);
+  // Cash or credit: procurement can say, or change it, until the supplier acknowledges the order.
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [payment, setPayment] = useState<PaymentBasisValues>(EMPTY_PAYMENT_BASIS);
+  const [savingPayment, setSavingPayment] = useState(false);
+  const paymentValidation = useFormValidation(validatePaymentBasis, payment);
   // Comments are optional when approving; rejecting needs a reason.
   const decisionValidation = useFormValidation(validatePurchaseOrderDecision, {
     decision,
@@ -145,6 +154,32 @@ export default function PurchaseOrderDetail() {
     }
   };
 
+  const openPayment = () => {
+    setPayment({
+      paymentBasis: po?.paymentBasis || '',
+      creditDays: po?.creditDays != null ? String(po.creditDays) : ''
+    });
+    paymentValidation.reset();
+    setPaymentOpen(true);
+  };
+
+  const savePayment = async () => {
+    if (!paymentValidation.check()) return;
+    try {
+      setSavingPayment(true);
+      const res = await procurementAPI.setPurchaseOrderPaymentBasis(id, payment);
+      showToast(res.data?.message || 'Payment basis saved', 'success');
+      setPaymentOpen(false);
+      fetchPurchaseOrder();
+    } catch (error: any) {
+      if (!paymentValidation.fromServer(error)) {
+        showToast(error.response?.data?.message || 'Failed to save the payment basis', 'error');
+      }
+    } finally {
+      setSavingPayment(false);
+    }
+  };
+
   // The approver whose step the order is at, by the API that takes it.
   const approvalApi = !po
     ? null
@@ -218,6 +253,16 @@ export default function PurchaseOrderDetail() {
       : []),
     { label: 'Total', value: formatCurrency(po.totalAmount || 0, po.currency), sub: usdEquivalentLabel(po) || undefined },
     { label: 'Date', value: shortDate(po.createdAt) },
+    // Cash or credit. On a credit order with money owed, when it falls due.
+    {
+      label: 'Payment',
+      value: paymentBasisLabel(po.paymentBasis, po.creditDays),
+      sub: po.creditPaymentDue
+        ? po.creditPaymentDue.overdue
+          ? `Overdue by ${po.creditPaymentDue.daysOverdue} ${po.creditPaymentDue.daysOverdue === 1 ? 'day' : 'days'} (due ${formatDayKey(po.creditPaymentDue.dueDate)})`
+          : `Due ${formatDayKey(po.creditPaymentDue.dueDate)}`
+        : undefined
+    },
     ...(po.purchaseRequisition
       ? [{
           label: 'Requisition',
@@ -284,6 +329,16 @@ export default function PurchaseOrderDetail() {
                 Submit for Approval
               </button>
             )}
+            {isProcurement && canEditPaymentBasis(po.status) && (
+              <button
+                type="button"
+                onClick={openPayment}
+                className="px-4 py-2 text-sm font-medium border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2"
+              >
+                <DollarSign className="h-4 w-4" />
+                {po.paymentBasis ? 'Change payment basis' : 'Set payment basis'}
+              </button>
+            )}
             {mayCancelPo && (
               <button
                 type="button"
@@ -343,6 +398,50 @@ export default function PurchaseOrderDetail() {
         </div>
       </Modal>
 
+      <Modal
+        isOpen={paymentOpen}
+        onClose={() => { if (!savingPayment) setPaymentOpen(false); }}
+        title={`Payment basis for ${po.poNumber}`}
+        subtitle="Is this order paid in cash or on credit?"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setPaymentOpen(false)}
+              disabled={savingPayment}
+              className="px-4 py-2 text-sm border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={savePayment}
+              disabled={savingPayment}
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors disabled:opacity-50"
+            >
+              {savingPayment && <Loader2 className="h-4 w-4 animate-spin" />}
+              Save
+            </button>
+          </>
+        }
+      >
+        <div ref={paymentValidation.formRef} className="space-y-3">
+          <PaymentBasisFields
+            values={payment}
+            onChange={setPayment}
+            errors={paymentValidation.errors}
+            invalid={paymentValidation.invalid}
+          />
+          {po.status !== 'draft' && (
+            <p className="text-xs text-gray-500">
+              {supplierHasOrderDocument(po.status)
+                ? 'This order has already been emailed to the supplier. The copy they open in their portal will show the change; the emailed one will not, so tell them.'
+                : 'Approvals already given stay as they are. The change is recorded in the audit trail.'}
+            </p>
+          )}
+        </div>
+      </Modal>
+
       <CancelWorkflowModal
         isOpen={showCancelModal}
         onClose={() => setShowCancelModal(false)}
@@ -356,6 +455,16 @@ export default function PurchaseOrderDetail() {
       {po.status === 'cancelled' && po.cancellationReason && (
         <div className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-800">
           <strong>Cancellation reason:</strong> {po.cancellationReason}
+        </div>
+      )}
+
+      {po.creditPaymentDue?.overdue && (
+        <div className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <strong>Payment overdue by {po.creditPaymentDue.daysOverdue} {po.creditPaymentDue.daysOverdue === 1 ? 'day' : 'days'}.</strong>{' '}
+          It fell due on {formatDayKey(po.creditPaymentDue.dueDate)}: {po.creditDays} days after{' '}
+          {po.creditPaymentDue.countedFrom === 'invoice'
+            ? `invoice ${po.creditPaymentDue.invoiceNumber || ''} dated ${formatDayKey(po.creditPaymentDue.fromDate)}`
+            : `the goods were fully received on ${formatDayKey(po.creditPaymentDue.fromDate)}`}.
         </div>
       )}
 
@@ -373,12 +482,14 @@ export default function PurchaseOrderDetail() {
         </dl>
       </section>
 
+      <ApprovalTiming purchaseOrder={po} className="mb-5" />
+
       {/* Items */}
       {po.items && po.items.length > 0 && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
           <div>
             <h3 className="text-sm font-semibold text-gray-900 mb-3">Order items</h3>
-            <div className="overflow-x-auto">
+            <ResponsiveTable>
               <table className="w-full text-sm border-collapse">
                 <thead>
                   <tr>
@@ -418,7 +529,7 @@ export default function PurchaseOrderDetail() {
                   </tr>
                 </tfoot>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         </div>
       )}

@@ -49,6 +49,8 @@ export const procurementAPI: any = {
   getPurchaseOrder: (id: any) => http.get(`/procurement/purchase-orders/${id}`),
   createPurchaseOrder: (data: any) => http.post('/procurement/purchase-orders', data),
   submitPurchaseOrder: (id: any) => http.put(`/procurement/purchase-orders/${id}/submit`),
+  // Cash or credit, and the credit days; open until the supplier acknowledges the order.
+  setPurchaseOrderPaymentBasis: (id: any, data: any) => http.put(`/procurement/purchase-orders/${id}/payment-basis`, data),
   updateKys: (id: any, data: any) => http.put(`/procurement/suppliers/${id}/kys`, data),
   verifyKys: (id: any, data?: any) => http.put(`/procurement/suppliers/${id}/kys/verify`, data),
   uploadSupplierDocument: (id: any, data: any) => http.post(`/procurement/suppliers/${id}/documents`, data),

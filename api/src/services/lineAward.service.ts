@@ -1,6 +1,7 @@
 import { Quotation } from '../models/index.js';
 import type { IRFQ, ILineAward } from '../models/RFQ.model.js';
-import { MIN_QUOTATIONS_REQUIRED } from '@fossil/shared';
+import { MIN_QUOTATIONS_REQUIRED, deptHodStepSatisfied } from '@fossil/shared';
+import { lineHodState } from './quotationHodApproval.service.js';
 
 const idStr = (v: any): string => (v?._id ? v._id.toString() : v?.toString?.() ?? '');
 const norm = (s: string) => (s || '').toLowerCase().trim();
@@ -112,15 +113,18 @@ export async function buildLineAwards(
   });
 }
 
-/** A line is fully authorized when it has a justified selection and PM authorization, with the
- *  min-3-quotes rule met on that line OR a per-line waiver approved. */
+/** A line is fully authorized when it has a justified selection, the requesting department
+ *  head's approval (or none applies), and PM authorization, with the min-3-quotes rule met
+ *  on that line OR a per-line waiver approved. Lines authorized before the department
+ *  head's step existed stay valid. */
 export function lineFullyAuthorized(award: ILineAward, bidCount: number): boolean {
   if (award.status !== 'awarded') return false;
   const waived = Boolean(award.waiver?.waived && award.waiver?.approvedBy);
   const enoughBids = bidCount >= MIN_QUOTATIONS_REQUIRED || waived;
   const hodOk = Boolean(award.hodSelection?.by && award.hodSelection?.justification);
+  const deptHodOk = deptHodStepSatisfied(lineHodState(award));
   const pmOk = Boolean(award.pmAuthorization?.by);
-  return enoughBids && hodOk && pmOk;
+  return enoughBids && hodOk && deptHodOk && pmOk;
 }
 
 export { idStr as lineIdStr };

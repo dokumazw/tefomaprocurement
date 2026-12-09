@@ -273,6 +273,22 @@ async function main() {
   });
   step('Procurement selects winning quotation', select.status === 200);
 
+  // The requesting department's head approves procurement's selection, from
+  // their Approvals queue, before the Head of Procurement may authorize it.
+  const deptHeadToken = await login('mac@fossilzim.com');
+  const hodQueue = await api('GET', '/quotation-approvals/pending', deptHeadToken);
+  const queued = (hodQueue.data?.data || []).some((i) => i.rfqId === ctx.rfqId && i.kind === 'quotation');
+  const hodQuote = await api('PUT', `/quotation-approvals/rfqs/${ctx.rfqId}/decision`, deptHeadToken, {
+    decision: 'approve',
+    quotationId: winningQuote.id,
+    comments: 'Approved for E2E test'
+  });
+  step(
+    'ICT HOD approves selected quotation',
+    queued && hodQuote.status === 200,
+    queued ? hodQuote.data?.message : 'not in the department head\'s queue'
+  );
+
   // Authorization is the Head of Procurement's, not the officer who selected.
   const procHeadToken = await login('jb@fossilzim.com');
   const pmAuth = await api('PUT', `/procurement/rfqs/${ctx.rfqId}/authorize-quotation`, procHeadToken, {

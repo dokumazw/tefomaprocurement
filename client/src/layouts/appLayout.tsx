@@ -32,10 +32,14 @@ import {
   Landmark,
   ChevronLeft,
   ChevronRight,
-  LogOut
+  LogOut,
+  Wallet,
+  Menu,
+  X
 } from 'lucide-react'
 import { ChevronDown } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useModalBehaviour } from '../components/Modal'
 import { isProcurementHead } from '@fossil/shared'
 import { notificationsAPI, dashboardAPI } from '../lib/api'
 import { DATA_CHANGED_EVENT } from '../services/http'
@@ -55,11 +59,16 @@ const supplierSection = (extra: any[] = []) => ({
     { name: 'Performance', href: '/app/suppliers/analytics/performance', icon: TrendingUp },
     { name: 'Compliance', href: '/app/suppliers/analytics/compliance', icon: BarChart3 },
     { name: 'Evaluations', href: '/app/suppliers/evaluations', icon: ClipboardList },
+    { name: 'Contracts', href: '/app/contracts', icon: FileText },
     ...extra
   ]
 })
 
 const bankChanges = { name: 'Banking Changes', href: '/app/bank-changes', icon: Landmark }
+
+// Requisitions bought from petty cash. Procurement works it; finance, the COO
+// and the administrator read it.
+const pettyCashLink = { name: 'Petty Cash', href: '/app/petty-cash', icon: Wallet }
 
 const roleNavigation: any = {
   // Runs the system. Suppliers and purchase orders are read-only views; the
@@ -74,6 +83,7 @@ const roleNavigation: any = {
     supplierSection(),
     { name: "Oversight", icon: FileCheck, children: [
       { name: "Purchase Orders", href: "/app/purchase-orders", icon: ShoppingCart },
+      pettyCashLink,
       { name: "Reports", href: "/app/reports", icon: BarChart3 },
       { name: "Audit Logs", href: "/app/audit-logs", icon: FileCheck },
     ] },
@@ -104,6 +114,7 @@ const roleNavigation: any = {
       { name: "RFQs", href: "/app/rfqs", icon: FileSearch },
       { name: "Quotations", href: "/app/quotations", icon: FileText },
       { name: "Purchase Orders", href: "/app/purchase-orders", icon: ShoppingCart },
+      pettyCashLink,
     ] },
     supplierSection([bankChanges]),
     { name: "Reports", href: "/app/reports", icon: BarChart3 },
@@ -123,6 +134,7 @@ const roleNavigation: any = {
       { name: "RFQs", href: "/app/rfqs", icon: FileSearch },
       { name: "Quotations", href: "/app/quotations", icon: FileText },
       { name: "Purchase Orders", href: "/app/purchase-orders", icon: ShoppingCart },
+      pettyCashLink,
     ] },
     supplierSection([bankChanges]),
     { name: "Reports", href: "/app/reports", icon: BarChart3 },
@@ -136,8 +148,11 @@ const roleNavigation: any = {
       { name: "Invoices", href: "/app/invoices", icon: FileText },
       { name: "Payments", href: "/app/payments", icon: CreditCard },
       { name: "Purchase Orders", href: "/app/purchase-orders", icon: ShoppingCart },
+      pettyCashLink,
     ] },
     { name: "Budgets", href: "/app/budgets", icon: DollarSign },
+    // Finance has no Suppliers section; it reads the contracts register.
+    { name: "Contracts", href: "/app/contracts", icon: FileText },
     { name: "Reports", href: "/app/reports", icon: BarChart3 },
     { name: "Notifications", href: "/app/notifications", icon: Bell },
   ],
@@ -146,6 +161,7 @@ const roleNavigation: any = {
     { name: "Dashboard", href: "/app", icon: LayoutDashboard },
     { name: "Approvals", href: "/app/approvals", icon: CheckSquare },
     supplierSection(),
+    pettyCashLink,
     { name: "Reports", href: "/app/reports", icon: BarChart3 },
     { name: "Notifications", href: "/app/notifications", icon: Bell },
   ],
@@ -356,37 +372,86 @@ export function SidebarLayout({ children }: any) {
   const toggleSection = (item: any) =>
     setOpenSection(sectionIsOpen(item) ? '' : item.name)
 
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    // A phone has no room for the full menu beside the page: start as icons.
-    if (typeof window !== 'undefined' && window.innerWidth < 768) return true
+  // Below the md breakpoint the menu is a drawer over the page, opened from the
+  // top bar, rather than a rail that takes width the page needs.
+  const [isPhone, setIsPhone] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  )
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)')
+    const onChange = () => setIsPhone(query.matches)
+    onChange()
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  useEffect(() => { setMobileNavOpen(false) }, [location.pathname, location.search])
+  useEffect(() => { if (!isPhone) setMobileNavOpen(false) }, [isPhone])
+  // Locks the page behind the open drawer and closes it on Escape.
+  useModalBehaviour(isPhone && mobileNavOpen, () => setMobileNavOpen(false))
+
+  // The desktop choice between the full menu and the icon rail. The phone
+  // drawer always shows the full menu.
+  const [collapsedPref, setCollapsedPref] = useState<boolean>(() => {
     try { return localStorage.getItem('sidebar-collapsed') === '1' } catch { return false }
   })
+  const collapsed = !isPhone && collapsedPref
 
-  const toggleCollapsed = () => setCollapsed(prev => {
+  const toggleCollapsed = () => setCollapsedPref(prev => {
     const next = !prev
     try { localStorage.setItem('sidebar-collapsed', next ? '1' : '0') } catch { /* ignore */ }
     return next
   })
 
+  const notificationsBadge = unreadCount
+
   return (
     <div className="flex min-h-screen">
+      {/* Phone: dims the page behind the open menu; a tap closes it. */}
+      {isPhone && mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-[2px] animate-fade-in md:hidden"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className={cn(
-        "fixed z-30 h-full border-r border-primary-light bg-primary text-gray-100 transition-[width] duration-300",
-        collapsed ? "w-[4.5rem]" : "w-64"
-      )}>
-        {/* Collapse toggle */}
+      <aside
+        id="app-sidebar"
+        aria-label="Main menu"
+        className={cn(
+          "fixed h-full border-r border-primary-light bg-primary text-gray-100 transition-[width,transform] duration-300",
+          // Above the phone backdrop; the desktop rail keeps its old layer.
+          isPhone ? "z-40" : "z-30",
+          collapsed ? "w-[4.5rem]" : "w-64 max-w-[85vw]",
+          // Off-screen on a phone until the menu button opens it.
+          isPhone && !mobileNavOpen ? "-translate-x-full" : "translate-x-0"
+        )}
+      >
+        {/* Collapse toggle (desktop) */}
         <button
           onClick={toggleCollapsed}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute -right-3 top-7 z-40 h-6 w-6 flex items-center justify-center rounded-full bg-primary border border-primary-light text-gray-100 hover:text-white hover:bg-primary-light shadow-md transition-colors"
+          className="hidden md:flex absolute -right-3 top-7 z-40 h-6 w-6 items-center justify-center rounded-full bg-primary border border-primary-light text-gray-100 hover:text-white hover:bg-primary-light shadow-md transition-colors"
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
 
+        {/* Close (phone) */}
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(false)}
+          aria-label="Close menu"
+          className="md:hidden absolute right-2 top-4 z-40 h-10 w-10 flex items-center justify-center rounded-lg text-gray-100 hover:bg-primary-light"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
         <div className="flex flex-col h-full py-6">
           {/* Logo/Brand */}
-          <div className={cn("mb-6", collapsed ? "px-2" : "px-4")}>
+          <div className={cn("mb-6", collapsed ? "px-2" : "px-4", isPhone && "pr-14")}>
             <Link to="/app" className="block hover:opacity-90 transition-opacity">
               {collapsed
                 ? <Logo variant="icon" showText={false} />
@@ -475,7 +540,7 @@ export function SidebarLayout({ children }: any) {
                               key={child.name}
                               to={child.href}
                               className={cn(
-                                "flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium",
+                                "flex items-center gap-2 px-3 py-2 max-md:py-2.5 rounded-lg text-[13px] font-medium",
                                 childActive
                                   ? "bg-primary-light text-white shadow-sm"
                                   : "text-gray-100/80 hover:bg-primary-light hover:text-white"
@@ -539,8 +604,44 @@ export function SidebarLayout({ children }: any) {
       {/* Main Content */}
       <main className={cn(
         "min-h-screen min-w-0 overflow-x-hidden bg-gray-50 px-4 md:px-8 transition-[margin,width] duration-300",
-        collapsed ? "ml-[4.5rem] w-[calc(100%-4.5rem)]" : "ml-64 w-[calc(100%-16rem)]"
+        isPhone
+          ? "ml-0 w-full"
+          : collapsed ? "ml-[4.5rem] w-[calc(100%-4.5rem)]" : "ml-64 w-[calc(100%-16rem)]"
       )}>
+        {/* Phone top bar: the menu, the brand and the way to notifications. */}
+        {isPhone && (
+          <div className="sticky top-0 z-20 -mx-4 mb-1 flex h-14 items-center justify-between gap-2 border-b border-gray-200 bg-white/95 px-2 backdrop-blur">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open menu"
+              aria-controls="app-sidebar"
+              aria-expanded={mobileNavOpen}
+              className="relative h-11 w-11 flex items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100"
+            >
+              <Menu className="h-6 w-6" />
+              {/* Work waiting anywhere in the menu. */}
+              {Object.values(actionCounts).some(n => n > 0) && (
+                <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-amber-500" />
+              )}
+            </button>
+            <Link to="/app" className="min-w-0 flex-1 flex justify-center" aria-label="Dashboard">
+              <img src="/procureline-logo.png" alt="Procureline" className="h-9 w-auto max-w-full object-contain" />
+            </Link>
+            <Link
+              to="/app/notifications"
+              aria-label={notificationsBadge > 0 ? `Notifications, ${notificationsBadge} unread` : 'Notifications'}
+              className="relative h-11 w-11 flex items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100"
+            >
+              <Bell className="h-5 w-5" />
+              {notificationsBadge > 0 && (
+                <span className="absolute top-1.5 right-1 min-w-[1.1rem] h-[1.1rem] px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-semibold">
+                  {notificationsBadge > 99 ? '99+' : notificationsBadge}
+                </span>
+              )}
+            </Link>
+          </div>
+        )}
         {children}
       </main>
       {showLogoutModal && (

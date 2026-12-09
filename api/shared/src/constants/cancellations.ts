@@ -118,3 +118,41 @@ export function getPrCancellationReasonLabel(code: string): string {
 export function getPoCancellationReasonLabel(code: string): string {
   return PO_CANCELLATION_REASONS.find((r) => r.code === code)?.label || code;
 }
+
+/**
+ * The role written on a history entry the system makes. Such an entry names no
+ * user, and the screens show its author as SYSTEM_ACTOR_LABEL.
+ */
+export const SYSTEM_ACTOR_ROLE = 'system';
+export const SYSTEM_ACTOR_LABEL = 'System';
+
+/**
+ * Reasons only the system gives. They are kept out of PR_CANCELLATION_REASONS
+ * on purpose: that list is what a person picks from, and what a person's choice
+ * is checked against, so nobody can cancel "as the system".
+ */
+export const PR_SYSTEM_CANCELLATION_REASONS = [
+  { code: 'approval_timeout', label: 'Not approved in time: cancelled automatically' }
+] as const;
+
+/** The reason recorded on a requisition that waited too long for its department head. */
+export function approvalTimeoutCancellationReason(days: number): string {
+  return `Not approved within ${days} day${days === 1 ? '' : 's'}: cancelled automatically`;
+}
+
+/** Whether the system, and not a person, cancelled this record. */
+export function isSystemCancellation(
+  record:
+    | {
+        status?: string | null;
+        cancelledBy?: unknown;
+        statusHistory?: ReadonlyArray<{ action?: string | null; role?: string | null }> | null;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!record || record.status !== 'cancelled' || record.cancelledBy) return false;
+  return (record.statusHistory || []).some(
+    (entry) => entry?.action === 'cancelled' && entry?.role === SYSTEM_ACTOR_ROLE
+  );
+}

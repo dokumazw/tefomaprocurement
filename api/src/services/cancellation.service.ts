@@ -4,6 +4,7 @@ import {
   PR_TERMINAL_STATUSES,
   PO_CANCEL_BY_ROLE,
   PO_TERMINAL_STATUSES,
+  SYSTEM_ACTOR_ROLE,
   cancellationRolesFor,
   getPoCancellationReasonLabel,
   getPrCancellationReasonLabel,
@@ -323,4 +324,82 @@ export async function cancelRequisitionById(
     cancelledPos,
     blockedPos
   };
+}
+
+/**
+ * Cancels a requisition on the system's behalf: no user is named, so
+ * `cancelledBy` stays empty and the history entry carries the role 'system'.
+ *
+ * It is narrower than a person's cancellation on purpose:
+ *  - the requisition must still be at `expectedStatus`. The status is checked
+ *    again in the same write that cancels it, so a requisition approved (or
+ *    cancelled by someone) a moment earlier is left alone, and two runs of a
+ *    job cannot both cancel it. `requisition` is null when that happened.
+ *  - it never cancels a purchase order. Should the requisition have a live one
+ *    the cancellation is refused; a person has to decide those.
+ *
+ * The caller writes the audit entry and sends the notices, as the cancel
+ * controllers do for a person's cancellation.
+ */
+export async function cancelRequisitionBySystem(
+  requisitionId: mongoose.Types.ObjectId | string,
+  reasonText: string,
+  options: { expectedStatus: string }
+): Promise<{ requisition: any | null; cancelledRfqs: number }> {
+  const reason = reasonText?.trim();
+  if (!reason) {
+    throw new CancellationError('A reason is required to cancel a requisition');
+  }
+  if ((PR_TERMINAL_STATUSES as readonly string[]).includes(options.expectedStatus)) {
+    throw new CancellationError(`Cannot cancel a requisition with status "${options.expectedStatus}"`);
+  }
+
+  const current = await PurchaseRequisition.findById(requisitionId).select('status isDeleted');
+  if (!current || current.isDeleted) {
+    throw new CancellationError('Requisition not found', 404);
+  }
+  if (current.status !== options.expectedStatus) {
+    return { requisition: null, cancelledRfqs: 0 };
+  }
+
+  const livePos = (await findLinkedPurchaseOrders(current._id)).filter((po) => po.status !== 'cancelled');
+  if (livePos.length > 0) {
+    throw new CancellationError(
+      `Cannot cancel requisition while purchase orders exist: ${livePos
+        .map((po) => `${po.poNumber} (${po.status})`)
+        .join(', ')}`
+    );
+  }
+
+  const now = new Date();
+  const requisition = await PurchaseRequisition.findOneAndUpdate(
+    { _id: current._id, isDeleted: false, status: options.expectedStatus },
+    {
+      $set: { status: 'cancelled', cancelledAt: now, cancellationReason: reason },
+      $unset: { cancelledBy: 1 },
+      $push: {
+        statusHistory: { action: 'cancelled', role: SYSTEM_ACTOR_ROLE, comments: reason, timestamp: now }
+      }
+    },
+    { new: true }
+  );
+  if (!requisition) {
+    return { requisition: null, cancelledRfqs: 0 };
+  }
+
+  const rfqResult = await RFQ.updateMany(
+    {
+      purchaseRequisition: requisition._id,
+      isDeleted: false,
+      status: { $in: OPEN_RFQ_STATUSES }
+    },
+    {
+      $set: {
+        status: 'cancelled',
+        notes: `Cancelled with requisition ${requisition.requisitionNumber}: ${reason}`
+      }
+    }
+  );
+
+  return { requisition, cancelledRfqs: rfqResult.modifiedCount };
 }

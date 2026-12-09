@@ -11,6 +11,7 @@ import Modal from '../components/Modal';
 import FieldError from '../components/FieldError';
 import { usePrompt } from '../components/PromptModal';
 import { useFormValidation } from '../lib/useFormValidation';
+import { DeptHodStepPill } from '../components/DeptHodStep';
 import { Loader2, CheckCircle, Circle, ShieldCheck, DollarSign, Package, RefreshCw, Send, Sparkles, AlertTriangle, Clock } from 'lucide-react';
 
 const bidPrice = (amount: number, currency?: string) =>
@@ -228,7 +229,7 @@ export default function AwardMatrix() {
         backTo={canSelect ? `/app/rfqs/${id}` : '/app'}
         backLabel={canSelect ? 'Back to RFQ' : 'Back to Dashboard'}
         title="Split Award — line by line"
-        subtitle="Award each line to the best supplier, authorize, then generate a PO per supplier."
+        subtitle="Award each line to the best supplier, have the requesting department head approve it, authorize, then generate a PO per supplier."
       />
 
       <div className="flex items-start gap-2 mb-4 p-3 bg-amber-50 border border-amber-100 rounded-xl text-sm text-amber-800">
@@ -319,12 +320,23 @@ export default function AwardMatrix() {
                   })}
                   <td className="text-center py-2 px-3 border-b border-gray-100">
                     <StatusPill line={line} />
+                    {/* The requesting department head approves each line's supplier before authorization. */}
+                    {line.status === 'awarded' && line.deptHod && (
+                      <div className="mt-1 flex justify-center" title={line.deptHod.decidedBy ? `${line.deptHod.decidedBy}${line.deptHod.comments ? `: ${line.deptHod.comments}` : ''}` : undefined}>
+                        <DeptHodStepPill step={line.deptHod} />
+                      </div>
+                    )}
                   </td>
                   <td className="text-right py-2 px-3 border-b border-gray-100 whitespace-nowrap">
-                    {line.status === 'awarded' && !line.pmAuthorization?.by && !canAuthorize && (
+                    {line.status === 'awarded' && !line.pmAuthorization?.by && line.deptHod && !line.deptHod.satisfied && (
+                      <span className="text-xs text-amber-600">
+                        {line.deptHod.state === 'rejected' ? 'Rejected by department head: select again' : 'Awaiting department head'}
+                      </span>
+                    )}
+                    {line.status === 'awarded' && !line.pmAuthorization?.by && !canAuthorize && (!line.deptHod || line.deptHod.satisfied) && (
                       <span className="text-xs text-amber-600">Awaiting Head of Procurement</span>
                     )}
-                    {line.status === 'awarded' && !line.pmAuthorization?.by && canAuthorize && (
+                    {line.status === 'awarded' && !line.pmAuthorization?.by && canAuthorize && (!line.deptHod || line.deptHod.satisfied) && (
                       <button disabled={busy} onClick={() => authorizeLine(line)}
                         className="inline-flex items-center gap-1 text-xs bg-primary text-white px-2.5 py-1.5 rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50">
                         <ShieldCheck className="h-3.5 w-3.5" /> Authorize

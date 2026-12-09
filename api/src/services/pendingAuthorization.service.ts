@@ -1,4 +1,6 @@
 import { RFQ, Quotation, User } from '../models/index.js';
+import { deptHodStepSatisfied } from '@fossil/shared';
+import { rfqHodSteps, summarizeHodSteps, type DeptHodStepSummary, type HodStep } from './quotationHodApproval.service.js';
 
 const idStr = (v: any): string => (v?._id ? v._id.toString() : v?.toString?.() ?? '');
 
@@ -26,6 +28,15 @@ export interface PendingAuthorization {
   /** The requester made the selection, so the API will refuse their
    *  authorization; someone else has to sign it off. */
   selectedByMe: boolean;
+  /** The requesting department head's step, for a whole-quotation row. */
+  deptHod?: DeptHodStepSummary | null;
+  /** Split awards: lines still waiting on the department head, and lines they rejected. */
+  linesAwaitingDepartmentHead?: number;
+  linesRejectedByDepartmentHead?: number;
+  /** Something on the row can be authorized by the requester now: the
+   *  department head has approved (or no approval applies) and the requester
+   *  did not make that selection. The sidebar badge counts these rows. */
+  actionable: boolean;
 }
 
 /**
@@ -49,8 +60,17 @@ export async function listPendingAuthorizations(userId: any): Promise<PendingAut
       }
     ]
   })
-    .select('rfqNumber title hodSelection pmAuthorization lineAwards')
+    .select('rfqNumber title status purchaseRequisition hodSelection deptHodApproval pmAuthorization lineAwards')
     .lean();
+
+  // Where the requesting department head's step stands on each RFQ. Reads the
+  // database only for selections made before that step existed.
+  const stepsByRfq = new Map(
+    await Promise.all(rfqs.map(async (rfq) => [idStr(rfq._id), await rfqHodSteps(rfq)] as const))
+  );
+  const wholeSteps: HodStep[] = rfqs.map((rfq) => stepsByRfq.get(idStr(rfq._id))!.quotation);
+  const wholeSummaries = await summarizeHodSteps(wholeSteps);
+  const summaryByRfq = new Map(rfqs.map((rfq, i) => [idStr(rfq._id), wholeSummaries[i]]));
 
   const items: PendingAuthorization[] = [];
   const quotationIds = new Set<string>();
@@ -85,6 +105,8 @@ export async function listPendingAuthorizations(userId: any): Promise<PendingAut
     const sel = rfq.hodSelection;
     if (sel?.quotation && idStr(rfq.pmAuthorization?.quotation) !== idStr(sel.quotation)) {
       const q: any = quoteById.get(idStr(sel.quotation));
+      const selectedByMe = Boolean(me) && idStr(sel.approvedBy) === me;
+      const deptHod = summaryByRfq.get(idStr(rfq._id)) ?? null;
       items.push({
         rfqId: idStr(rfq._id),
         rfqNumber: rfq.rfqNumber,
@@ -98,7 +120,9 @@ export async function listPendingAuthorizations(userId: any): Promise<PendingAut
         justification: sel.justification ?? null,
         selectedBy: nameById.get(idStr(sel.approvedBy)) ?? null,
         selectedAt: sel.approvedAt ?? null,
-        selectedByMe: Boolean(me) && idStr(sel.approvedBy) === me
+        selectedByMe,
+        deptHod,
+        actionable: !selectedByMe && Boolean(deptHod?.satisfied)
       });
     }
 
@@ -121,6 +145,8 @@ export async function listPendingAuthorizations(userId: any): Promise<PendingAut
       const latest = awaiting.reduce((a: any, b: any) =>
         new Date(b.hodSelection?.at || 0) > new Date(a.hodSelection?.at || 0) ? b : a
       );
+      const lineSteps = stepsByRfq.get(idStr(rfq._id))!.lines;
+      const stateOf = (la: any) => lineSteps.get(idStr(la.rfqLineId))?.state;
       items.push({
         rfqId: idStr(rfq._id),
         rfqNumber: rfq.rfqNumber,
@@ -133,7 +159,12 @@ export async function listPendingAuthorizations(userId: any): Promise<PendingAut
         selectedBy: nameById.get(idStr(latest.hodSelection?.by)) ?? null,
         selectedAt: latest.hodSelection?.at ?? null,
         // Only when every waiting line is theirs; any other line they can still authorize.
-        selectedByMe: Boolean(me) && awaiting.every((la: any) => idStr(la.hodSelection?.by) === me)
+        selectedByMe: Boolean(me) && awaiting.every((la: any) => idStr(la.hodSelection?.by) === me),
+        linesAwaitingDepartmentHead: awaiting.filter((la: any) => stateOf(la) === 'pending').length,
+        linesRejectedByDepartmentHead: awaiting.filter((la: any) => stateOf(la) === 'rejected').length,
+        actionable: awaiting.some(
+          (la: any) => deptHodStepSatisfied(stateOf(la)) && !(Boolean(me) && idStr(la.hodSelection?.by) === me)
+        )
       });
     }
   }

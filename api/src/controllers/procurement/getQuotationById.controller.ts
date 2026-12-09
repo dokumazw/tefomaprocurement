@@ -10,6 +10,7 @@ import {
   refId,
   selectionLocked
 } from '../../services/quotationCompliance.service.js';
+import { describeQuotationHodStep } from '../../services/quotationHodApproval.service.js';
 
 const getQuotationById = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -34,7 +35,7 @@ const getQuotationById = async (req: Request, res: Response): Promise<any> => {
       quotation.populate([
         {
           path: 'rfq',
-          select: 'rfqNumber title description items submissionDeadline status hodSelection pmAuthorization selectedQuotation quotationWaiver purchaseRequisition',
+          select: 'rfqNumber title description items submissionDeadline status hodSelection deptHodApproval pmAuthorization selectedQuotation quotationWaiver purchaseRequisition',
           populate: [
             {
               path: 'purchaseRequisition',
@@ -117,6 +118,9 @@ const getQuotationById = async (req: Request, res: Response): Promise<any> => {
       selectedByProcurementHead: Boolean(selector && typeof selector === 'object' && isProcurementHead(selector)),
       // The RFQ's selection, on whichever quotation: authorized or awarded.
       selectionLocked: rfq ? selectionLocked(rfq) : false,
+      // The requesting department head's approval of this quotation, which
+      // comes between the selection and the Head of Procurement's authorization.
+      deptHod: rfq ? await describeQuotationHodStep(rfq, qid) : null,
       requestingDepartment: requestingDepartment
         ? {
             id: requestingDepartment._id,

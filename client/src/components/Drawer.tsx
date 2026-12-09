@@ -46,7 +46,7 @@ export function Drawer({ isOpen, onClose, title, subtitle, children, size = 'lg'
         className={`relative flex h-full w-full ${SIZE_CLASSES[size] || SIZE_CLASSES.lg} flex-col bg-white shadow-2xl ring-1 ring-black/5 animate-slide-in`}
       >
         {/* Header — stays put while the body scrolls */}
-        <div className="flex items-start justify-between gap-4 px-6 pt-4 pb-3 border-b border-gray-200 shrink-0">
+        <div className="flex items-start justify-between gap-4 px-4 sm:px-6 pt-4 pb-3 border-b border-gray-200 shrink-0">
           <div className="min-w-0">
             <h3 id={titleId} className="text-lg font-semibold text-gray-900 leading-snug">{title}</h3>
             {subtitle && <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p>}
@@ -61,12 +61,12 @@ export function Drawer({ isOpen, onClose, title, subtitle, children, size = 'lg'
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 pt-4 pb-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 pt-4 pb-5">
           {children}
         </div>
 
         {footer && (
-          <div className="flex flex-wrap justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/60 shrink-0">
+          <div className="modal-actions flex flex-wrap justify-end gap-3 px-4 sm:px-6 py-4 border-t border-gray-100 bg-gray-50/60 shrink-0">
             {footer}
           </div>
         )}

@@ -1,7 +1,12 @@
 import Sbu, { type ISbu } from '../models/Sbu.model.js';
 import { getSbu } from '../tenancy/sbuContext.js';
 import { getCompanyName } from '../lib/branding.js';
-import { COO_APPROVAL_THRESHOLD_USD } from '@fossil/shared';
+import {
+  COO_APPROVAL_THRESHOLD_USD,
+  REQUISITION_AUTO_CANCEL_DAYS,
+  REQUISITION_CANCEL_WARNING_DAYS,
+  REQUISITION_REMINDER_DAYS
+} from '@fossil/shared';
 
 /**
  * Per-SBU settings read from the registry: approval policy and the branding
@@ -36,6 +41,37 @@ export async function getCooThresholdUsd(): Promise<number> {
   const sbu = await currentSbuDoc();
   const value = sbu?.approvalPolicy?.cooThresholdUsd;
   return typeof value === 'number' && value >= 0 ? value : COO_APPROVAL_THRESHOLD_USD;
+}
+
+export interface RequisitionDeadlinePolicy {
+  /** Days waiting before the approver is reminded. */
+  reminderDays: number;
+  /** Days waiting before the requisition is cancelled; 0 means it never is. */
+  autoCancelDays: number;
+  /** Days before the cancellation that the final warning goes out. */
+  warningDays: number;
+}
+
+const wholeDays = (value: unknown, fallback: number, min: number): number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min ? Math.floor(value) : fallback;
+
+/**
+ * How long this unit lets a requisition wait for its department head: the
+ * unit's own values where it has set them, the group defaults otherwise.
+ */
+export async function getRequisitionDeadlinePolicy(): Promise<RequisitionDeadlinePolicy> {
+  const policy = (await currentSbuDoc())?.approvalPolicy;
+  return {
+    reminderDays: wholeDays(policy?.requisitionReminderDays, REQUISITION_REMINDER_DAYS, 1),
+    autoCancelDays: wholeDays(policy?.requisitionAutoCancelDays, REQUISITION_AUTO_CANCEL_DAYS, 0),
+    warningDays: wholeDays(policy?.requisitionCancelWarningDays, REQUISITION_CANCEL_WARNING_DAYS, 0)
+  };
+}
+
+/** The most a petty cash purchase may cost in this unit, in USD; null when the unit sets no limit. */
+export async function getPettyCashLimitUsd(): Promise<number | null> {
+  const value = (await currentSbuDoc())?.approvalPolicy?.pettyCashLimitUsd;
+  return typeof value === 'number' && value >= 0 ? value : null;
 }
 
 export interface DocumentBranding {

@@ -9,6 +9,9 @@ import { Loader2, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
 import { validateInvoiceApproval, validateInvoiceRejection } from '@fossil/shared';
 import FieldError from '../components/FieldError';
 import { useFormValidation } from '../lib/useFormValidation';
+import { paymentBasisLabel } from '@fossil/shared';
+import { CreditDueNote, invoiceCreditDue } from '../components/PaymentBasisFields';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 
 export default function InvoiceDetail() {
@@ -120,6 +123,8 @@ export default function InvoiceDetail() {
   // regardless of any override.
   const awaitingGrv =
     Boolean(match) && (match.hasGrv === false || (match.receivedValue ?? 0) <= 0);
+  // On a credit order, payment falls due the order's credit days after the invoice date.
+  const creditDue = invoiceCreditDue(invoice);
 
   return (
     <div className="p-6">
@@ -140,13 +145,30 @@ export default function InvoiceDetail() {
         </div>
       )}
 
+      {creditDue && (
+        <div
+          className={`mb-6 rounded-xl border px-4 py-3 text-sm ${
+            creditDue.overdue ? 'border-red-100 bg-red-50 text-red-800' : 'border-gray-200 bg-gray-50 text-gray-700'
+          }`}
+        >
+          <strong>Payment: {paymentBasisLabel(invoice.purchaseOrder?.paymentBasis, invoice.purchaseOrder?.creditDays).toLowerCase()}.</strong>{' '}
+          <CreditDueNote
+            dueDate={creditDue.dueDate}
+            daysOverdue={creditDue.daysOverdue}
+            settled={!creditDue.owed}
+            className={creditDue.overdue ? 'text-red-800' : ''}
+          />
+          {' '}(invoice dated {new Date(invoice.invoiceDate).toLocaleDateString('en-ZA')}).
+        </div>
+      )}
+
       {match && (
         <div className={`rounded-xl p-6 mb-6 ${match.matched ? 'bg-green-50 border border-green-200' : 'bg-amber-50 border border-amber-200'}`}>
           <h2 className="font-semibold flex items-center gap-2 mb-3">
             {match.matched ? <CheckCircle className="text-green-600" /> : <AlertTriangle className="text-amber-600" />}
             Three-way match
           </h2>
-          <div className="grid grid-cols-3 gap-4 text-sm mb-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm mb-4">
             <div><span className="text-gray-500">PO total</span><p className="font-medium">{formatCurrency(match.poTotal, currency)}</p></div>
             <div><span className="text-gray-500">Received value</span><p className="font-medium">{formatCurrency(match.receivedValue, currency)}</p></div>
             <div><span className="text-gray-500">Invoiced</span><p className="font-medium">{formatCurrency(match.invoicedTotal, currency)}</p></div>
@@ -171,7 +193,7 @@ export default function InvoiceDetail() {
 
       <div className="mb-6">
         <h2 className="font-semibold mb-3">Line items</h2>
-        <div className="overflow-x-auto">
+        <ResponsiveTable>
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr>
@@ -192,7 +214,7 @@ export default function InvoiceDetail() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ResponsiveTable>
       </div>
 
       {(canApprove || canPay) && (

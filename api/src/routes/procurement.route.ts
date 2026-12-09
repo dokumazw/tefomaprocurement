@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express';
 import { isProcurementHead } from '@fossil/shared';
 import controllers from '../controllers/index.js';
 import getSupplierDocumentFile from '../controllers/procurement/getSupplierDocumentFile.controller.js';
+import setPurchaseOrderPaymentBasis from '../controllers/procurement/setPurchaseOrderPaymentBasis.controller.js';
 import { protect, authorizeProcurement, adminReadOnly } from '../middleware/index.js';
 
 const { procurement, department } = controllers;
@@ -184,5 +185,7 @@ router.get('/purchase-orders/:id', procurement.getPurchaseOrderById);
 // Rev 9 clause 6.3.14: the formal PO document, as sent to the supplier.
 router.get('/purchase-orders/:id/print', procurement.printPurchaseOrder);
 router.put('/purchase-orders/:id/submit', procurement.submitPurchaseOrder);
+// Cash or credit, and the credit days, until the supplier acknowledges the order.
+router.put('/purchase-orders/:id/payment-basis', setPurchaseOrderPaymentBasis);
 
 export default router;

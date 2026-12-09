@@ -18,6 +18,7 @@ import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../../lib/p
 import { formatCurrency } from '../../lib/constants';
 import { getCurrentSbuCurrency } from '../../lib/sbu';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import ResponsiveTable from '../../components/ResponsiveTable';
 
 const statusColors: any = {
   submitted: 'bg-blue-100 text-blue-700',
@@ -183,7 +184,7 @@ export default function MySubmittedQuotations() {
       </div>
 
       {/* Quotations Table */}
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -278,7 +279,7 @@ export default function MySubmittedQuotations() {
             </tbody>
           )}
         </table>
-      </div>
+      </ResponsiveTable>
       {!loading && <Pagination
         page={page}
         pages={pagination.pages}

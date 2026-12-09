@@ -16,6 +16,10 @@ import TableSkeleton from '../components/TableSkeleton';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../lib/pagination';
 import FieldError from '../components/FieldError';
 import { useFormValidation } from '../lib/useFormValidation';
+import WaitingBadge from '../components/WaitingBadge';
+import { paymentBasisLabel } from '@fossil/shared';
+import QuotationHodQueue from '../components/QuotationHodQueue';
+import ResponsiveTable from '../components/ResponsiveTable';
 
 /** High-value flag compares the USD equivalent, so it means the same in every SBU. */
 const HIGH_VALUE_USD = 10000;
@@ -220,6 +224,10 @@ export default function Approvals() {
     <div className="p-8">
       <PageHeader title={getTitle()} subtitle={getDescription()} />
 
+      {/* A department head also approves the quotations procurement selected
+          for their department's requisitions. Hidden when none are waiting. */}
+      {user?.role === 'department_head' && <QuotationHodQueue />}
+
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div className="bg-amber-50 rounded-2xl p-5 border border-amber-100">
@@ -263,7 +271,7 @@ export default function Approvals() {
 
       {/* Approvals List */}
       <div>
-          <div className="overflow-x-auto">
+          <ResponsiveTable>
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr>
@@ -325,6 +333,7 @@ export default function Approvals() {
                           {statusLabels[item.status] || item.status}
                         </span>
                       )}
+                      <WaitingBadge purchaseOrder={item} className="mt-1 flex w-fit" />
                     </td>
                     <td className="py-2 px-3 border-b border-gray-100 text-sm text-gray-500">
                       <div>{new Date(item.createdAt).toLocaleDateString('en-ZA')}</div>
@@ -352,7 +361,7 @@ export default function Approvals() {
               </tbody>
               )}
             </table>
-          </div>
+          </ResponsiveTable>
           {!loading && <Pagination
             page={page}
             pages={pagination.pages}
@@ -398,6 +407,10 @@ export default function Approvals() {
               <div>
                 <label className="text-sm text-gray-500">Payment Terms</label>
                 <p className="text-gray-900">{selectedItem.paymentTerms || 'Not specified'}</p>
+              </div>
+              <div>
+                <label className="text-sm text-gray-500">Payment</label>
+                <p className="text-gray-900">{paymentBasisLabel(selectedItem.paymentBasis, selectedItem.creditDays)}</p>
               </div>
               <div>
                 <label className="text-sm text-gray-500">Expected Delivery</label>

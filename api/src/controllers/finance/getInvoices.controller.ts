@@ -25,7 +25,8 @@ const getInvoices = async (req: Request, res: Response): Promise<any> => {
             'currency amountPaid balanceDue invoiceDate dueDate status matchResult.matched ' +
             'approvedAt rejectedAt createdAt updatedAt'
         )
-        .populate('purchaseOrder', 'poNumber totalAmount totalInvoiced totalPaid status')
+        // paymentBasis and creditDays: the list shows when a credit invoice falls due.
+        .populate('purchaseOrder', 'poNumber totalAmount totalInvoiced totalPaid status paymentBasis creditDays')
         .populate('supplier', 'companyName')
         .sort({ createdAt: -1 })
         .skip(skip)

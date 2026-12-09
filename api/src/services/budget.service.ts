@@ -34,6 +34,7 @@ import {
   Payment,
   PurchaseRequisition
 } from '../models/index.js';
+import { sumPettyCashSpendByDepartment } from './pettyCash.service.js';
 
 /** Purchase orders that represent money promised but not yet paid. */
 const COMMITTED_PO_STATUSES = [
@@ -259,12 +260,19 @@ export async function getBudgetPositions(
 ): Promise<DepartmentBudgetRow[]> {
   const departmentIds = departments.map((d) => String(d._id));
 
-  const [allocations, utilised, committedOrders, committedRequests] = await Promise.all([
+  const { start: yearStart, end: yearEnd } = fiscalYearRange(fiscalYear);
+  const [allocations, utilised, committedOrders, committedRequests, pettyCashSpend] = await Promise.all([
     DepartmentBudget.find({ fiscalYear, isDeleted: false }).lean(),
     sumUtilisedByDepartment(departmentIds, fiscalYear),
     sumCommittedOrdersByDepartment(departmentIds, fiscalYear),
-    sumCommittedRequisitionsByDepartment(departmentIds, fiscalYear, options.excludeRequisitionId)
+    sumCommittedRequisitionsByDepartment(departmentIds, fiscalYear, options.excludeRequisitionId),
+    // Recorded petty cash purchases have been paid, so they count as utilised,
+    // like a completed payment. Until recorded the requisition stays committed.
+    sumPettyCashSpendByDepartment(departmentIds, yearStart, yearEnd)
   ]);
+  for (const [id, spent] of pettyCashSpend) {
+    if (spent > 0) utilised.set(id, (utilised.get(id) || 0) + spent);
+  }
 
   const allocationMap = new Map(allocations.map((a) => [String(a.department), a.allocatedAmount]));
 

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { RFQ, Quotation } from '../../models/index.js';
 import { hasValidQuotationWaiver } from '../../services/quotationCompliance.service.js';
+import { gateQuotationAuthorization } from '../../services/quotationHodApproval.service.js';
 import { createAuditLog } from '../../middleware/index.js';
 import { isProcurementHead } from '@fossil/shared';
 
@@ -59,6 +60,14 @@ const authorizeQuotation = async (req: Request, res: Response): Promise<any> => 
       return res.status(404).json({ success: false, message: 'Quotation not found for this RFQ' });
     }
 
+    // The requesting department's head approves the selection first (or no
+    // approval applies, which the gate records for the save below). A waiver
+    // does not skip it: the quotation must still be selected and approved.
+    const gate = await gateQuotationAuthorization(rfq, quotation._id, req.user!._id);
+    if (!gate.allowed) {
+      return res.status(gate.status).json({ success: false, message: gate.message });
+    }
+
     rfq.pmAuthorization = {
       quotation: quotation._id,
       authorizedBy: req.user!._id,
@@ -73,7 +82,7 @@ const authorizeQuotation = async (req: Request, res: Response): Promise<any> => 
       user: req.user,
       entityLabel: rfq.rfqNumber,
       description: `PM authorized quotation for RFQ ${rfq.rfqNumber}`,
-      newData: { quotationId: qid, comments },
+      newData: { quotationId: qid, comments, departmentHeadApproval: (rfq as any).deptHodApproval?.status ?? 'not_required' },
       req
     });
 

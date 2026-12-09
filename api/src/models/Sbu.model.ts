@@ -27,6 +27,14 @@ export interface ISbuBranding {
  */
 export interface ISbuApprovalPolicy {
   cooThresholdUsd: number;
+  /** Days a requisition waits for its department head before the approver is reminded. */
+  requisitionReminderDays?: number;
+  /** Days it waits before it is cancelled automatically. 0 turns cancellation off. */
+  requisitionAutoCancelDays?: number;
+  /** How many days before the cancellation the final warning goes out. */
+  requisitionCancelWarningDays?: number;
+  /** Most a petty cash purchase may cost, in USD. Unset means no limit is applied. */
+  pettyCashLimitUsd?: number;
 }
 
 export interface ISbu extends Document {
@@ -75,7 +83,13 @@ const SbuSchema = new mongoose.Schema<ISbu>(
       vatNumber: { type: String, trim: true }
     },
     approvalPolicy: {
-      cooThresholdUsd: { type: Number, min: 0, default: COO_APPROVAL_THRESHOLD_USD }
+      cooThresholdUsd: { type: Number, min: 0, default: COO_APPROVAL_THRESHOLD_USD },
+      // Left unset on a unit that has not chosen its own: the group defaults
+      // in @fossil/shared then apply (see sbuSettings.service).
+      requisitionReminderDays: { type: Number, min: 1 },
+      requisitionAutoCancelDays: { type: Number, min: 0 },
+      requisitionCancelWarningDays: { type: Number, min: 0 },
+      pettyCashLimitUsd: { type: Number, min: 0 }
     }
   },
   { timestamps: true }

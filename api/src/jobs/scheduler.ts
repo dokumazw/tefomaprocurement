@@ -8,6 +8,9 @@ import { runRetentionJob } from '../services/retention.service.js';
 import { logger } from '../lib/logger.js';
 import { activeSbus } from '../tenancy/registry.js';
 import { runWithSbu } from '../tenancy/sbuContext.js';
+import { runApprovalDeadlineJob } from './approvalDeadlineJobs.js';
+import { runContractExpiryJob } from './contractJobs.js';
+import { runGoodsReturnOverdueJob } from './goodsReturnJobs.js';
 
 const INTERVAL_MS = parseInt(process.env.ALERT_JOBS_INTERVAL_MS || String(60 * 60 * 1000), 10);
 const ENABLED = process.env.ALERT_JOBS_ENABLED !== 'false';
@@ -24,6 +27,10 @@ async function runAlertJobs(includeRetention: boolean): Promise<void> {
   await runSupplierReevaluationAlertJob();
   // Deletes only short-lived data (see retention.service); once a day is plenty.
   if (includeRetention) await runRetentionJob();
+  // Each of these logs and swallows its own failure, so one cannot stop the next.
+  await runApprovalDeadlineJob();
+  await runContractExpiryJob();
+  await runGoodsReturnOverdueJob();
 }
 
 export interface AlertRunSummary {

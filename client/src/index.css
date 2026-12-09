@@ -90,6 +90,145 @@ button.bg-primary[type="submit"]:hover {
   background: linear-gradient(90deg, #051A38 0%, #005CE6 100%);
 }
 
+/* Phone: a list table in ResponsiveTable becomes one card per row, each cell
+   labelled with its column heading (set by the component as data-label).
+   From the sm breakpoint up nothing here applies. */
+@media (max-width: 639.98px) {
+  .table-stack {
+    overflow-x: visible;
+  }
+  .table-stack > table,
+  .table-stack > table > tbody {
+    display: block;
+    width: 100%;
+  }
+  .table-stack > table {
+    border-collapse: separate;
+  }
+  .table-stack > table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  /* The row keeps its own background (striping, a highlighted state). */
+  .table-stack > table > tbody > tr {
+    display: block;
+    margin: 0.5rem 0.5rem 0.75rem;
+    padding: 0.5rem 0;
+    border: 1px solid rgb(229 231 235);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+  /* Each cell: its heading on the left, its contents stacked on the right. */
+  .table-stack > table > tbody > tr > td:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(5rem, 32%) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0;
+    align-items: start;
+    justify-items: end;
+    width: auto;
+    min-width: 0;
+    padding: 0.375rem 0.875rem;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .table-stack > table > tbody > tr > td:not(.hidden) > * {
+    grid-column: 2;
+  }
+  /* A cell's own row of pieces (a title and its chips) wraps rather than
+     squeezing the title to nothing. */
+  .table-stack > table > tbody > tr > td .flex:not(.flex-col) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .table-stack > table > tbody > tr > td:not(.hidden)::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    justify-self: start;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    color: rgb(107 114 128);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  /* A column with no heading (actions): no label, contents to the right. */
+  .table-stack > table > tbody > tr > td[data-label='']::before {
+    content: none;
+  }
+  .table-stack > table > tbody > tr > td[data-label=''] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .table-stack > table > tbody > tr > td[data-label=''] > * {
+    grid-column: 1;
+  }
+  /* A cell spanning the table (an empty state or a detail row). */
+  .table-stack > table > tbody > tr > td[data-stack='full'] {
+    display: block;
+    text-align: left;
+  }
+  .table-stack > table > tbody > tr > td[data-stack='full']::before {
+    content: none;
+  }
+  /* A full-width row that belongs to the row above it (an item's extra
+     options, an expanded detail) continues that row's card. */
+  .table-stack > table > tbody > tr:has(+ tr > td[data-stack='full']:only-child) {
+    margin-bottom: 0;
+    border-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    box-shadow: none;
+  }
+  .table-stack > table > tbody > tr + tr:has(> td[data-stack='full']:only-child) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  /* The row striping and a cell's own fixed widths have no meaning in a card. */
+  .table-stack > table > tbody > tr > td > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* Row actions big enough for a thumb. */
+  .table-stack > table > tbody > tr > td button,
+  .table-stack > table > tbody > tr > td a[class*='px-'] {
+    min-height: 2.5rem;
+  }
+  .table-stack > table > tbody > tr > td[data-label=''] > div,
+  .table-stack > table > tbody > tr > td[data-label=''] > span {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  /* A modal's or drawer's action bar: buttons a thumb can hit, sharing the row. */
+  .modal-actions > button,
+  .modal-actions > a {
+    min-height: 2.75rem;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .table-stack > table > tfoot {
+    display: block;
+  }
+  .table-stack > table > tfoot > tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 0.5rem 0.875rem;
+  }
+}
+
 /* A field its form found a problem with: useFormValidation sets aria-invalid.
    The attribute selector outranks Tailwind's border colour classes. */
 :is(input, select, textarea, button)[aria-invalid='true'] {

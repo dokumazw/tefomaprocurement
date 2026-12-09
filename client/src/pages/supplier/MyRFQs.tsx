@@ -13,6 +13,7 @@ import Pagination from '../../components/Pagination';
 import TableSkeleton from '../../components/TableSkeleton';
 import { SubmitQuotationDrawer } from '../../components/QuotationForm';
 import { DEFAULT_PAGE_SIZE, emptyPagination, parsePagination } from '../../lib/pagination';
+import ResponsiveTable from '../../components/ResponsiveTable';
 
 const statusColors: any = {
   open: 'bg-green-100 text-green-700',
@@ -238,7 +239,7 @@ export default function MyRFQs() {
       </div>
 
       {/* RFQs List */}
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -328,7 +329,7 @@ export default function MyRFQs() {
             </tbody>
           )}
         </table>
-      </div>
+      </ResponsiveTable>
       {!loading && <Pagination
         page={page}
         pages={pagination.pages}

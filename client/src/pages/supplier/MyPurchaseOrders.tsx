@@ -15,8 +15,10 @@ import { getCurrentSbuCurrency } from '../../lib/sbu';
 import { supplierPoNext } from '../../lib/supplierJourney';
 import { SubmitInvoiceDrawer } from '../../components/InvoiceForm';
 import { dateKey, todayKey, validatePurchaseOrderAcknowledgement } from '@fossil/shared';
+import { paymentBasisLabel } from '@fossil/shared';
 import FieldError from '../../components/FieldError';
 import { useFormValidation } from '../../lib/useFormValidation';
+import ResponsiveTable from '../../components/ResponsiveTable';
 
 const statusColors: any = {
   draft: 'bg-gray-100 text-gray-700',
@@ -199,7 +201,7 @@ export default function MyPurchaseOrders() {
       </div>
 
       {/* Purchase Orders List */}
-      <div className="overflow-x-auto">
+      <ResponsiveTable>
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr>
@@ -295,7 +297,7 @@ export default function MyPurchaseOrders() {
             </tbody>
           )}
         </table>
-      </div>
+      </ResponsiveTable>
       {!loading && <Pagination
         page={page}
         pages={pagination.pages}
@@ -444,6 +446,8 @@ export default function MyPurchaseOrders() {
                     ? new Date(selectedPO.expectedDeliveryDate).toLocaleDateString('en-ZA')
                     : 'Not specified'
                 },
+                // Cash or credit, as the order document states it.
+                { label: 'Payment', value: paymentBasisLabel(selectedPO.paymentBasis, selectedPO.creditDays) },
                 { label: 'Payment terms', value: selectedPO.paymentTerms || 'Net 30' },
                 ...(selectedPO.deliveryAddress
                   ? [{

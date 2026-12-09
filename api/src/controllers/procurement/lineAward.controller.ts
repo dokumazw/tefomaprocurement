@@ -15,6 +15,14 @@ import { getSupplierPerformanceScores, rankLineBids } from '../../services/bidRa
 import { canSeeBids } from '../../lib/rfqVisibility.js';
 import { checkSupplierIdEligibility } from '../../services/supplierEligibility.service.js';
 import { formatRfqDeadline } from '../../services/rfqPublication.service.js';
+import {
+  gateLineAuthorization,
+  lineHodState,
+  notifyHodApprovalRequired,
+  openHodDecision,
+  rfqHodSteps,
+  summarizeHodSteps
+} from '../../services/quotationHodApproval.service.js';
 
 const isProcOfficer = (user: any) =>
   user?.role === 'procurement_officer' || isProcurementHead(user);
@@ -82,7 +90,14 @@ export const getLineAwardMatrix = async (req: Request, res: Response): Promise<a
     const supplierIds = Array.from(
       new Set([...bids.values()].flat().map((b) => b.supplierId))
     );
-    const performance = await getSupplierPerformanceScores(supplierIds);
+    // The requesting department head's step for each awarded line, with who decided.
+    const [performance, hodSteps] = await Promise.all([
+      getSupplierPerformanceScores(supplierIds),
+      rfqHodSteps(rfq)
+    ]);
+    const stepKeys = [...hodSteps.lines.keys()];
+    const stepSummaries = await summarizeHodSteps(stepKeys.map((k) => hodSteps.lines.get(k)!));
+    const deptHodByLine = new Map(stepKeys.map((k, i) => [k, stepSummaries[i]]));
 
     const lines = (rfq.lineAwards as any[]).map((la) => {
       const key = lineIdStr(la.rfqLineId);
@@ -98,7 +113,8 @@ export const getLineAwardMatrix = async (req: Request, res: Response): Promise<a
         spreadPercent: ranking.spreadPercent,
         mixedCurrency: ranking.mixedCurrency,
         currencies: ranking.currencies,
-        fullyAuthorized: lineFullyAuthorized(la, lineBids.length)
+        fullyAuthorized: lineFullyAuthorized(la, lineBids.length),
+        deptHod: deptHodByLine.get(key) ?? null
       };
     });
 
@@ -169,21 +185,54 @@ export const selectLine = async (req: Request, res: Response): Promise<any> => {
       return res.status(400).json({ success: false, message: eligibility.reason });
     }
 
+    // The requesting department head approves each line's supplier before the
+    // Head of Procurement may authorize it. Selecting the quotation already
+    // approved or waiting keeps that decision; any other selection asks afresh.
+    const previousDecision = award.status === 'awarded' && String(award.awardedQuotation) === bid.quotationId
+      ? award.deptHodApproval
+      : null;
+    // Whether the head already has a notice open for this RFQ: another line still waiting on them.
+    const othersWaiting = (rfq.lineAwards as any[]).some(
+      (la) => la !== award && la.status === 'awarded' && !la.pmAuthorization?.by && !la.poGenerated &&
+        lineHodState(la) === 'pending'
+    );
+    const hodDecision = await openHodDecision(rfq, bid.quotationId, previousDecision);
+
     award.status = 'awarded';
     award.awardedQuotation = bid.quotationId;
     award.awardedSupplier = bid.supplierId;
     award.awardedUnitPrice = bid.unitPrice;
     award.hodSelection = { by: req.user!._id, justification: justification.trim(), at: new Date() };
+    award.deptHodApproval = hodDecision.record;
     rfq.splitAward = true;
     await rfq.save();
 
     await createAuditLog({
       action: 'approve', entity: 'RFQ', entityId: rfq._id, user: req.user,
       description: `Procurement selected supplier for RFQ ${rfq.rfqNumber} line ${rfqLineId}`,
-      newData: { rfqLineId, quotationId, supplierId: bid.supplierId, unitPrice: bid.unitPrice }, req
+      newData: {
+        rfqLineId, quotationId, supplierId: bid.supplierId, unitPrice: bid.unitPrice,
+        departmentHeadApproval: hodDecision.record.status
+      },
+      req
     });
 
-    res.status(200).json({ success: true, message: 'Line awarded (selection recorded).', data: award });
+    // One notice per batch of lines: while another line still waits on the
+    // head they have the RFQ in their queue already, and it lists every line.
+    if (hodDecision.context?.applicable && !othersWaiting) {
+      await notifyHodApprovalRequired({
+        rfq, context: hodDecision.context, selectorId: req.user!._id, what: `suppliers for lines (first: "${award.description}")`
+      });
+    }
+
+    const awaitingHod = hodDecision.record.status === 'pending';
+    res.status(200).json({
+      success: true,
+      message: awaitingHod
+        ? `Line awarded (selection recorded). Awaiting approval from the head of ${hodDecision.context?.departmentName || 'the requesting department'}.`
+        : 'Line awarded (selection recorded).',
+      data: award
+    });
   } catch (error: any) {
     console.error('Select line error:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
@@ -218,6 +267,13 @@ export const pmAuthorizeLine = async (req: Request, res: Response): Promise<any>
     const eligibility = await checkSupplierIdEligibility(award.awardedSupplier, 'award');
     if (!eligibility.eligible) {
       return res.status(400).json({ success: false, message: eligibility.reason });
+    }
+
+    // The requesting department head approves the line's supplier first, or
+    // no approval applies (recorded by the gate for the save below).
+    const gate = await gateLineAuthorization(rfq, award, req.user!._id);
+    if (!gate.allowed) {
+      return res.status(gate.status).json({ success: false, message: gate.message });
     }
 
     award.pmAuthorization = { by: req.user!._id, at: new Date() };

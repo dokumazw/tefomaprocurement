@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { PurchaseOrder, PurchaseRequisition } from '../../models/index.js';
 import { isProcurementHead } from '@fossil/shared';
 import { resolveUserDepartmentIds } from '../../lib/departmentScope.js';
+import { purchaseOrderWaitingSince } from '../../lib/waitingSince.js';
 
 /**
  * Pending PO approvals for department heads.
@@ -62,9 +63,22 @@ const getPendingPoApprovals = async (req: Request, res: Response): Promise<any> 
         .limit(limitNum)
     ]);
 
+    // Each row's wait runs from the order's submission, which is in the trail
+    // left out above, so only the trail's actions and dates are read for it.
+    const trails = orders.length
+      ? await PurchaseOrder.find({ _id: { $in: orders.map((o) => o._id) } })
+          .select('approvalHistory.action approvalHistory.timestamp')
+          .lean()
+      : [];
+    const trailById = new Map(trails.map((t: any) => [String(t._id), t.approvalHistory]));
+    const data = orders.map((order) => ({
+      ...order.toJSON(),
+      waitingSince: purchaseOrderWaitingSince({ ...order.toObject(), approvalHistory: trailById.get(String(order._id)) })
+    }));
+
     res.status(200).json({
       success: true,
-      data: orders,
+      data,
       pagination: {
         page: pageNum,
         limit: limitNum,

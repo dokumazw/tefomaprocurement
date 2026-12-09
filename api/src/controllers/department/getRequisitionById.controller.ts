@@ -3,6 +3,7 @@ import { PurchaseRequisition } from '../../models/index.js';
 import { getRfqSourcingProgress } from '../../services/rfqProgress.service.js';
 import { buildDepartmentFilter } from '../../lib/departmentScope.js';
 import { requisitionOrderProgress } from '../../lib/requisitionLinks.js';
+import { describeApprovalDeadline } from '../../services/approvalDeadline.service.js';
 
 // The requisition page reads the RFQ's number, title and deadline; where
 // sourcing stands comes from `sourcing` below.
@@ -68,6 +69,9 @@ const getRequisitionById = async (req: Request, res: Response): Promise<any> => 
       requisition.itemsCollected = order.itemsCollected;
       requisition.storeRequisitions = order.storeRequisitions;
     }
+
+    // When it will be cancelled if the department head does not decide; null unless it waits on them.
+    requisition.approvalDeadlineInfo = await describeApprovalDeadline(requisition);
 
     res.status(200).json({
       success: true,

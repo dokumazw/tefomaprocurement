@@ -5,6 +5,7 @@ import { meetsMinimumQuotations, refId, selectionLocked } from '../../services/q
 import { createAuditLog } from '../../middleware/index.js';
 import { createNotifications } from '../../services/notification.service.js';
 import { refuseInvalid } from '../../lib/validation.js';
+import { notifyHodApprovalRequired, openHodDecision } from '../../services/quotationHodApproval.service.js';
 
 /**
  * Procurement selects the winning quotation, with a justification.
@@ -60,6 +61,13 @@ const selectQuotation = async (req: Request, res: Response): Promise<any> => {
       });
     }
 
+    // The requesting department's head approves the selection before the Head
+    // of Procurement may authorize it. A new selection (or one rejected and
+    // selected again) asks them afresh; re-confirming the quotation they are
+    // already deciding, or have approved, keeps that decision.
+    const hodDecision = await openHodDecision(rfq, quotation._id, (rfq as any).deptHodApproval);
+    const awaitingHod = hodDecision.record.status === 'pending';
+
     rfq.hodSelection = {
       quotation: quotation._id,
       justification: justification.trim(),
@@ -67,6 +75,7 @@ const selectQuotation = async (req: Request, res: Response): Promise<any> => {
       approvedAt: new Date()
     };
     rfq.selectedQuotation = quotation._id;
+    (rfq as any).deptHodApproval = hodDecision.record;
     await rfq.save();
 
     await createAuditLog({
@@ -80,11 +89,22 @@ const selectQuotation = async (req: Request, res: Response): Promise<any> => {
           : `Procurement changed the selected quotation for RFQ ${rfq.rfqNumber}`
         : `Procurement selected quotation for RFQ ${rfq.rfqNumber}`,
       previousData: previous ? { quotationId: previous, selectedBy: previousSelector } : undefined,
-      newData: { quotationId, justification },
+      newData: {
+        quotationId,
+        justification,
+        departmentHeadApproval: hodDecision.record.status,
+        ...(hodDecision.record.reason ? { departmentHeadApprovalReason: hodDecision.record.reason } : {})
+      },
       req
     });
 
+    if (hodDecision.context?.applicable) {
+      await notifyHodApprovalRequired({ rfq, context: hodDecision.context, selectorId: req.user!._id, what: 'a quotation' });
+    }
+
     // Authorization is the Head of Procurement's, so tell them, not the officers.
+    // While the department head is still deciding there is nothing for them to
+    // authorize; the department head's approval notice tells them when there is.
     // The notification points at the quotation: that page carries the
     // authorize control, the RFQ page does not.
     // Never the selector themselves: they cannot authorize their own choice.
@@ -93,7 +113,7 @@ const selectQuotation = async (req: Request, res: Response): Promise<any> => {
         .select('_id email firstName lastName role department')
         .populate('department', 'name code')
     ).filter((u: any) => isProcurementHead(u) && String(u._id) !== String(req.user!._id));
-    if (heads.length) await createNotifications(heads, {
+    if (heads.length && !awaitingHod) await createNotifications(heads, {
       type: 'quotation_submitted',
       title: 'Quotation selected — your authorization required',
       message: `RFQ ${rfq.rfqNumber}: a quotation was selected. Head of Procurement authorization required.`,
@@ -117,11 +137,15 @@ const selectQuotation = async (req: Request, res: Response): Promise<any> => {
       });
     }
 
+    const department = hodDecision.context?.departmentName;
+    const nextStep = awaitingHod
+      ? `Awaiting approval from the head of ${department || 'the requesting department'}, then Head of Procurement authorization.`
+      : 'Awaiting Procurement Manager authorization.';
     res.status(200).json({
       success: true,
       message: isProcurementHead(req.user)
-        ? 'Quotation selected. A procurement officer must confirm it before you can authorize it.'
-        : 'Quotation selected. Awaiting Procurement Manager authorization.',
+        ? `Quotation selected. A procurement officer must confirm it before you can authorize it.${awaitingHod ? ` The head of ${department || 'the requesting department'} must also approve it.` : ''}`
+        : `Quotation selected. ${nextStep}`,
       data: rfq
     });
   } catch (error) {

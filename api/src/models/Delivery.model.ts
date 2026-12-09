@@ -35,6 +35,35 @@ export interface IGrvWitnesses {
   sheq?: string;     // SHEQ (Safety, Health, Environment & Quality) officer
 }
 
+/** One rejected line, and how much of it went back on a return. */
+export interface IDeliveryReturnItem {
+  /** The delivery line (items._id) the goods were rejected on. */
+  deliveryItem: mongoose.Types.ObjectId | any;
+  poItem?: mongoose.Types.ObjectId | any;
+  description?: string;
+  quantity: number;
+}
+
+/**
+ * Rejected goods leaving for the supplier. A voucher's rejected quantity says
+ * what should go back; each return records what actually did. Rejected goods
+ * never entered stock, so a return moves no stock.
+ */
+export interface IDeliveryReturn {
+  _id?: mongoose.Types.ObjectId | any;
+  /** Its own number from the numbering service, e.g. DOKUMA-RTS-2026-00001. */
+  returnNumber: string;
+  /** The day the goods left. */
+  returnedAt: Date;
+  method: 'supplier_collected' | 'delivered_to_supplier';
+  /** Who took them: the supplier's driver, or whoever received them at the supplier. Not a system user. */
+  takenBy?: { name?: string; idNumber?: string; vehicleRegistration?: string };
+  items: IDeliveryReturnItem[];
+  notes?: string;
+  recordedBy?: mongoose.Types.ObjectId | any;
+  recordedAt: Date;
+}
+
 export interface IDelivery extends Document {
   grvNumber?: string;
   purchaseOrder: mongoose.Types.ObjectId | any;
@@ -75,6 +104,8 @@ export interface IDelivery extends Document {
    * when any item arrives in damaged or defective condition.
    */
   returnDeadline?: Date;
+  /** Rejected goods that have gone back to the supplier, oldest first. */
+  returns: IDeliveryReturn[];
   notes?: string;
   attachments: IDeliveryAttachment[];
   isDeleted: boolean;
@@ -104,6 +135,31 @@ const DeliveryItemSchema = new Schema<IDeliveryItem>({
     default: 'good'
   },
   notes: String
+});
+
+const DeliveryReturnSchema = new Schema<IDeliveryReturn>({
+  returnNumber: { type: String, required: true, trim: true },
+  returnedAt: { type: Date, required: true },
+  method: {
+    type: String,
+    enum: ['supplier_collected', 'delivered_to_supplier'],
+    required: true
+  },
+  takenBy: {
+    name: { type: String, trim: true },
+    idNumber: { type: String, trim: true },
+    vehicleRegistration: { type: String, trim: true }
+  },
+  items: [{
+    _id: false,
+    deliveryItem: { type: mongoose.Schema.Types.ObjectId, required: true },
+    poItem: { type: mongoose.Schema.Types.ObjectId },
+    description: String,
+    quantity: { type: Number, required: true, min: 0 }
+  }],
+  notes: { type: String, trim: true },
+  recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  recordedAt: { type: Date, default: Date.now }
 });
 
 const DeliverySchema = new Schema<IDelivery>({
@@ -179,6 +235,7 @@ const DeliverySchema = new Schema<IDelivery>({
   hasHazardousMaterials: { type: Boolean, default: false },
   msdsReference: { type: String, trim: true },
   returnDeadline: { type: Date },
+  returns: [DeliveryReturnSchema],
   notes: String,
   attachments: [{
     fileName: String,

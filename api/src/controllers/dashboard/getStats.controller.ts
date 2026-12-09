@@ -10,6 +10,7 @@ import { resolveUserDepartmentIds } from '../../lib/departmentScope.js';
 import { currentBaseCurrency } from '../../tenancy/sbuContext.js';
 import { awaitingActivationFilter } from '../../services/supplierActivation.service.js';
 import { computeCostSavings, type CostSavings } from '../../services/costSavings.service.js';
+import { countPendingHodApprovals } from '../../services/quotationHodApproval.service.js';
 
 /** Where "awaiting your activation approval" leads: the list, filtered the same way. */
 const AWAITING_ACTIVATION_HREF = '/app/suppliers?approval=awaiting_me';
@@ -525,7 +526,7 @@ async function buildRoleStats(
     }
 
     case 'department_head': {
-      const [reqs, pendingPoApprovals, pendingHodApproval] = await Promise.all([
+      const [reqs, pendingPoApprovals, pendingHodApproval, pendingQuotationApprovals] = await Promise.all([
         requisitionStatusCounts(deptRequisitionMatch(user)),
         countDeptPendingPoApprovals(user),
         // A head cannot approve their own requisitions, so those are not theirs to act on.
@@ -533,7 +534,9 @@ async function buildRoleStats(
           ...deptRequisitionMatch(user),
           status: 'pending_hod',
           requestedBy: { $ne: new mongoose.Types.ObjectId(String(user._id)) }
-        })
+        }),
+        // Quotations procurement selected for this head's departments, awaiting their approval.
+        countPendingHodApprovals(user)
       ]);
       const rejectedRequisitions = reqs.of('rejected');
 
@@ -555,6 +558,7 @@ async function buildRoleStats(
         },
         attentionItems: needsAttention([
           { id: 'pending-hod', label: 'Requisitions awaiting your approval', count: pendingHodApproval, href: '/app/requisitions?view=team&status=pending_hod', severity: 'high' },
+          { id: 'pending-quotation-hod', label: 'Selected quotations awaiting your approval', count: pendingQuotationApprovals, href: '/app/approvals', severity: 'high' },
           { id: 'pending-po-hod', label: 'Purchase orders awaiting your approval', count: pendingPoApprovals, href: '/app/approvals', severity: 'medium' },
           { id: 'rejected-reqs', label: 'Rejected requisitions in your department', count: rejectedRequisitions, href: '/app/requisitions?view=team&status=rejected', severity: 'medium' }
         ])

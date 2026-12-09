@@ -11,7 +11,7 @@ import {
   brandSubject,
   getEmailFromAddress
 } from '../lib/branding.js';
-import { emailPaths } from '../lib/emailLinks.js';
+import { emailPaths, staffPath } from '../lib/emailLinks.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -62,7 +62,8 @@ const sendEmailNotification = async ({
   subSubText,
   actionButtonText,
   actionButtonLink,
-  attachments
+  attachments,
+  replyTo
 }: {
   emailTo?: string | null;
   subject?: string;
@@ -77,6 +78,12 @@ const sendEmailNotification = async ({
    * must log in to fetch.
    */
   attachments?: Array<{ filename: string; content: Buffer }>;
+  /**
+   * Where a reply to this message should go, when that is not the sending
+   * address. Set for a supplier's notice raised by a named member of staff
+   * (see supplierReplyTo), so the supplier's reply reaches that person.
+   */
+  replyTo?: string | null;
 }): Promise<any> => {
   const resendClient = getResendClient();
 
@@ -147,7 +154,10 @@ const sendEmailNotification = async ({
       html: emailHtml,
       // Omitted entirely when there is nothing to attach: Resend rejects an
       // empty attachments array.
-      ...(attachments && attachments.length > 0 ? { attachments } : {})
+      ...(attachments && attachments.length > 0 ? { attachments } : {}),
+      // Left out unless given, so every other email keeps the sending address
+      // as its only reply address.
+      ...(replyTo ? { reply_to: replyTo } : {})
     });
 
     if (error) {
@@ -219,10 +229,44 @@ const sendNotificationEmail = async (notification: any, userEmail: string | null
 
     return await sendEmailNotification({
       emailTo: email,
-      ...emailContent
+      ...emailContent,
+      replyTo: await supplierReplyTo(notification)
     });
   } catch (error) {
     console.error('Error in sendNotificationEmail:', error);
+    return null;
+  }
+};
+
+/**
+ * The reply address for a notice going to a supplier: the member of staff
+ * whose action raised it (the notice's relatedUser), so that a supplier who
+ * answers the email reaches the person dealing with them. Null, meaning no
+ * reply address is set, for everything else: notices to staff, notices no one
+ * person raised, and a supplier's notice about their own action.
+ */
+const supplierReplyTo = async (notification: any): Promise<string | null> => {
+  try {
+    const related = notification?.relatedUser;
+    if (!related) return null;
+
+    const recipientId = notification.recipient?._id || notification.recipient;
+    const relatedId = related._id || related;
+    if (!recipientId || String(recipientId) === String(relatedId)) return null;
+
+    const [recipient, staff] = await Promise.all([
+      // Notices sent through notifySupplier say so; any other is checked by role.
+      notification.metadata?.isSupplier
+        ? Promise.resolve({ role: 'supplier' })
+        : User.findById(recipientId).select('role').lean(),
+      User.findById(relatedId).select('email role status isDeleted').lean()
+    ]);
+
+    if (recipient?.role !== 'supplier') return null;
+    if (!staff || staff.role === 'supplier' || staff.isDeleted || staff.status !== 'active') return null;
+    return staff.email || null;
+  } catch (error) {
+    console.error('Error resolving reply address:', error);
     return null;
   }
 };
@@ -305,6 +349,58 @@ const getEmailContentForNotification = (notification: any): any => {
       actionButtonText: 'View requisition',
       actionButtonLink: emailPaths.requisition(id)
     },
+    // Sent by the approval deadline job; the title names the date where there is one.
+    requisition_approval_reminder: {
+      subject: brandSubject(notification.title || 'Requisition waiting for approval'),
+      headingText: notification.title || 'Requisition waiting for approval',
+      subText: notification.message,
+      actionButtonText: 'View requisition',
+      actionButtonLink: emailPaths.requisition(id)
+    },
+    requisition_cancel_warning: {
+      subject: brandSubject(notification.title || 'Requisition about to be cancelled'),
+      headingText: notification.title || 'Requisition about to be cancelled',
+      subText: notification.message,
+      actionButtonText: 'View requisition',
+      actionButtonLink: emailPaths.requisition(id)
+    },
+    requisition_auto_cancelled: {
+      subject: brandSubject(notification.title || 'Requisition cancelled automatically'),
+      headingText: notification.title || 'Requisition cancelled automatically',
+      subText: notification.message,
+      actionButtonText: 'View requisition',
+      actionButtonLink: emailPaths.requisition(id)
+    },
+    // Petty cash purchases and requests for more specification detail are both
+    // filed against the requisition.
+    petty_cash_marked: {
+      subject: brandSubject(notification.title || 'Requisition to be bought from petty cash'),
+      headingText: notification.title || 'To be bought from petty cash',
+      subText: notification.message,
+      actionButtonText: 'View requisition',
+      actionButtonLink: emailPaths.requisition(id)
+    },
+    petty_cash_recorded: {
+      subject: brandSubject(notification.title || 'Petty cash purchase recorded'),
+      headingText: notification.title || 'Petty cash purchase recorded',
+      subText: notification.message,
+      actionButtonText: 'View requisition',
+      actionButtonLink: emailPaths.requisition(id)
+    },
+    spec_flag_raised: {
+      subject: brandSubject(notification.title || 'More detail needed on a requisition'),
+      headingText: notification.title || 'More detail needed',
+      subText: notification.message,
+      actionButtonText: 'Add detail',
+      actionButtonLink: emailPaths.requisition(id)
+    },
+    spec_flag_resolved: {
+      subject: brandSubject(notification.title || 'Requisition detail supplied'),
+      headingText: notification.title || 'Requisition detail supplied',
+      subText: notification.message,
+      actionButtonText: 'View requisition',
+      actionButtonLink: emailPaths.requisition(id)
+    },
 
     rfq_published: {
       subject: brandSubject(`New RFQ — ${notification.metadata?.rfqNumber || 'invitation'}`),
@@ -314,6 +410,22 @@ const getEmailContentForNotification = (notification: any): any => {
         ? `Submission deadline: ${new Date(notification.metadata.deadline).toLocaleDateString()}`
         : null,
       actionButtonText: 'View RFQ & submit quote',
+      actionButtonLink: emailPaths.supplierRfqs(id)
+    },
+    // A supplier's question on an RFQ (to procurement) and its answer (to the
+    // supplier, whose reply goes to the officer who answered: see supplierReplyTo).
+    rfq_clarification_asked: {
+      subject: brandSubject(`Supplier question — ${notification.metadata?.rfqNumber || 'RFQ'}`),
+      headingText: 'A supplier asked a question',
+      subText: notification.message,
+      actionButtonText: 'View and answer',
+      actionButtonLink: staffPath(`/rfqs/${id}`)
+    },
+    rfq_clarification_answered: {
+      subject: brandSubject(`Clarification — ${notification.metadata?.rfqNumber || 'RFQ'}`),
+      headingText: notification.title || 'Clarification on an RFQ',
+      subText: notification.message,
+      actionButtonText: 'View RFQ',
       actionButtonLink: emailPaths.supplierRfqs(id)
     },
 
@@ -337,6 +449,28 @@ const getEmailContentForNotification = (notification: any): any => {
       subText: notification.message,
       actionButtonText: 'View quotations',
       actionButtonLink: emailPaths.supplierQuotations()
+    },
+    // The requesting department head's decision on procurement's selection.
+    quotation_hod_approval_required: {
+      subject: brandSubject(notification.title || 'Quotation selected: your approval is needed'),
+      headingText: notification.title || 'Your approval is needed',
+      subText: notification.message,
+      actionButtonText: 'Review selection',
+      actionButtonLink: staffPath('/approvals')
+    },
+    quotation_hod_approved: {
+      subject: brandSubject(notification.title || 'Department head approved the selection'),
+      headingText: notification.title || 'Selection approved',
+      subText: notification.message,
+      actionButtonText: notification.entity === 'Quotation' ? 'View quotation' : 'View RFQ',
+      actionButtonLink: notification.entity === 'Quotation' ? emailPaths.quotation(id) : staffPath(`/rfqs/${id}`)
+    },
+    quotation_hod_rejected: {
+      subject: brandSubject(notification.title || 'Department head rejected the selection'),
+      headingText: notification.title || 'Selection rejected',
+      subText: notification.message,
+      actionButtonText: notification.entity === 'Quotation' ? 'View quotation' : 'View RFQ',
+      actionButtonLink: notification.entity === 'Quotation' ? emailPaths.quotation(id) : staffPath(`/rfqs/${id}`)
     },
 
     po_created: {
@@ -440,6 +574,22 @@ const getEmailContentForNotification = (notification: any): any => {
           actionButtonLink: emailPaths.supplierProfile()
         },
 
+    // From the hourly contract job, to procurement; opens the supplier's Contracts tab.
+    supplier_contract_expiring: {
+      subject: brandSubject(notification.title || 'Supplier contract expiring'),
+      headingText: notification.title || 'Supplier contract expiring',
+      subText: notification.message,
+      actionButtonText: 'View contracts',
+      actionButtonLink: staffPath(`/suppliers/${id}?tab=contracts`)
+    },
+    supplier_contract_expired: {
+      subject: brandSubject(notification.title || 'Supplier contract expired'),
+      headingText: notification.title || 'Supplier contract expired',
+      subText: notification.message,
+      actionButtonText: 'View contracts',
+      actionButtonLink: staffPath(`/suppliers/${id}?tab=contracts`)
+    },
+
     goods_received: {
       subject: brandSubject('Goods received'),
       headingText: 'Goods received',
@@ -461,6 +611,34 @@ const getEmailContentForNotification = (notification: any): any => {
       subText: notification.message,
       actionButtonText: 'View deliveries',
       actionButtonLink: emailPaths.supplierDeliveries()
+    },
+    // Procurement's copy is filed against the order, the requester's against
+    // their requisition.
+    goods_partially_received: {
+      subject: brandSubject('Partial delivery received'),
+      headingText: notification.title || 'Partial delivery received',
+      subText: notification.message,
+      actionButtonText: notification.entity === 'PurchaseRequisition' ? 'View requisition' : 'View purchase order',
+      actionButtonLink:
+        notification.entity === 'PurchaseRequisition' ? emailPaths.requisition(id) : emailPaths.purchaseOrder(id)
+    },
+    goods_returned: {
+      subject: brandSubject('Rejected goods returned'),
+      headingText: notification.title || 'Rejected goods returned',
+      subText: notification.message,
+      actionButtonText: notification.metadata?.isSupplier ? 'View deliveries' : 'View purchase order',
+      actionButtonLink: notification.metadata?.isSupplier
+        ? emailPaths.supplierDeliveries()
+        : notification.entity === 'PurchaseOrder'
+        ? emailPaths.purchaseOrder(id)
+        : emailPaths.deliveries()
+    },
+    goods_return_overdue: {
+      subject: brandSubject('Rejected goods overdue for return'),
+      headingText: notification.title || 'Rejected goods overdue for return',
+      subText: notification.message,
+      actionButtonText: notification.entity === 'PurchaseOrder' ? 'View purchase order' : 'View deliveries',
+      actionButtonLink: notification.entity === 'PurchaseOrder' ? emailPaths.purchaseOrder(id) : emailPaths.deliveries()
     },
 
     store_requisition_created: {

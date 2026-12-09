@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Document } from 'mongoose';
-import { SUPPORTED_CURRENCY_CODES } from '@fossil/shared';
+import { SUPPORTED_CURRENCY_CODES, PURCHASE_ROUTES, SPEC_FLAG_SOURCES, type PurchaseRoute, type SpecFlagSource } from '@fossil/shared';
 import { currentBaseCurrency } from '../tenancy/sbuContext.js';
 import { nextNumber } from '../services/numbering.service.js';
 
@@ -61,11 +61,58 @@ export interface IRequisitionItem {
 }
 
 export interface IStatusHistory {
-  action: 'submitted' | 'hod_approved' | 'stores_reviewed' | 'fulfilled_from_stock' | 'forwarded_to_procurement' | 'accepted' | 'rejected' | 'returned' | 'rfq_created' | 'po_created' | 'item_removed' | 'cancelled';
-  by: mongoose.Types.ObjectId | any;
+  action: 'submitted' | 'hod_approved' | 'stores_reviewed' | 'fulfilled_from_stock' | 'forwarded_to_procurement' | 'accepted' | 'rejected' | 'returned' | 'rfq_created' | 'po_created' | 'item_removed' | 'cancelled' | 'petty_cash_marked' | 'petty_cash_unmarked' | 'petty_cash_recorded' | 'spec_flagged' | 'spec_resolved';
+  /** Who did it. Absent only on an entry the system wrote itself (role 'system'). */
+  by?: mongoose.Types.ObjectId | any;
   role?: string;
   comments?: string;
   timestamp?: Date;
+}
+
+/**
+ * One finding that the request lacks the detail a supplier needs to quote.
+ * A flag never blocks the request: it marks it, tells the requester, and is
+ * closed when the missing detail is supplied.
+ */
+export interface ISpecFlag {
+  _id?: mongoose.Types.ObjectId | any;
+  source: SpecFlagSource;
+  reason: string;
+  /** The line it is about; absent when it is about the request as a whole. */
+  lineId?: mongoose.Types.ObjectId | any;
+  /** Absent when the system raised it. */
+  raisedBy?: mongoose.Types.ObjectId | any;
+  raisedAt: Date;
+  /** For `supplier_query`: the RFQ and the supplier's question that raised it. */
+  rfq?: mongoose.Types.ObjectId | any;
+  clarificationId?: mongoose.Types.ObjectId | any;
+  resolvedBy?: mongoose.Types.ObjectId | any;
+  resolvedAt?: Date;
+  resolution?: string;
+}
+
+/**
+ * A purchase made from petty cash instead of through an RFQ and purchase
+ * order. Procurement marks the requisition, then records the receipt.
+ */
+export interface IPettyCash {
+  markedBy?: mongoose.Types.ObjectId | any;
+  markedAt?: Date;
+  /** Why petty cash rather than a purchase order. */
+  reason?: string;
+  /** Where it was bought: a shop name, not a registered supplier. */
+  vendorName?: string;
+  receiptNumber?: string;
+  amount?: number;
+  currency?: string;
+  purchasedAt?: Date;
+  /** Who made the purchase, as text: often not a system user. */
+  purchasedByName?: string;
+  /** The receipt. `fileData` is a data URI and is left out of ordinary reads. */
+  receipt?: { fileName?: string; fileData?: string; mimeType?: string };
+  recordedBy?: mongoose.Types.ObjectId | any;
+  recordedAt?: Date;
+  notes?: string;
 }
 
 export interface IPurchaseRequisition extends Document {
@@ -128,6 +175,19 @@ export interface IPurchaseRequisition extends Document {
   cancelledBy?: mongoose.Types.ObjectId | any;
   cancelledAt?: Date;
   cancellationReason?: string;
+  /** How the request is bought. Requests from before petty cash existed have none and are procurement's. */
+  purchaseRoute?: PurchaseRoute;
+  /** Set once procurement marks the request as a petty cash purchase. */
+  pettyCash?: IPettyCash;
+  /** Every finding that the request lacks detail, open or closed. */
+  specFlags: ISpecFlag[];
+  /** True while any flag is open. Kept on the record so lists and reports can filter on it. */
+  specIncomplete: boolean;
+  /**
+   * What the approval deadline job has already sent for the current wait at
+   * the department head. Cleared whenever the request is submitted again.
+   */
+  approvalDeadline?: { remindedAt?: Date; warnedAt?: Date };
   isDeleted: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -206,13 +266,16 @@ const RequisitionItemSchema = new Schema<IRequisitionItem>({
 const StatusHistorySchema = new Schema<IStatusHistory>({
   action: {
     type: String,
-    enum: ['submitted', 'hod_approved', 'stores_reviewed', 'fulfilled_from_stock', 'forwarded_to_procurement', 'accepted', 'rejected', 'returned', 'rfq_created', 'po_created', 'item_removed', 'cancelled'],
+    enum: ['submitted', 'hod_approved', 'stores_reviewed', 'fulfilled_from_stock', 'forwarded_to_procurement', 'accepted', 'rejected', 'returned', 'rfq_created', 'po_created', 'item_removed', 'cancelled', 'petty_cash_marked', 'petty_cash_unmarked', 'petty_cash_recorded', 'spec_flagged', 'spec_resolved'],
     required: true
   },
   by: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    // The system has no user: an entry it writes (role 'system') names nobody.
+    required: function (this: IStatusHistory) {
+      return this.role !== 'system';
+    }
   },
   role: String,
   comments: String,
@@ -325,6 +388,60 @@ const PurchaseRequisitionSchema = new Schema<IPurchaseRequisition>({
   cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   cancelledAt: Date,
   cancellationReason: String,
+  purchaseRoute: {
+    type: String,
+    enum: [...PURCHASE_ROUTES]
+  },
+  pettyCash: {
+    type: new Schema<IPettyCash>(
+      {
+        markedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        markedAt: Date,
+        reason: { type: String, trim: true },
+        vendorName: { type: String, trim: true },
+        receiptNumber: { type: String, trim: true },
+        amount: { type: Number, min: 0 },
+        currency: { type: String, enum: [...SUPPORTED_CURRENCY_CODES] },
+        purchasedAt: Date,
+        purchasedByName: { type: String, trim: true },
+        receipt: {
+          fileName: String,
+          // Left out of every read that does not ask for it by name
+          // (`.select('+pettyCash.receipt.fileData')`): a receipt photo can run
+          // to megabytes and no list needs it.
+          fileData: { type: String, select: false },
+          mimeType: String
+        },
+        recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        recordedAt: Date,
+        notes: { type: String, trim: true }
+      },
+      { _id: false }
+    ),
+    default: undefined
+  },
+  specFlags: {
+    type: [
+      new Schema<ISpecFlag>({
+        source: { type: String, enum: [...SPEC_FLAG_SOURCES], required: true },
+        reason: { type: String, required: true, trim: true },
+        lineId: { type: mongoose.Schema.Types.ObjectId },
+        raisedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        raisedAt: { type: Date, default: Date.now },
+        rfq: { type: mongoose.Schema.Types.ObjectId, ref: 'RFQ' },
+        clarificationId: { type: mongoose.Schema.Types.ObjectId },
+        resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        resolvedAt: Date,
+        resolution: { type: String, trim: true }
+      })
+    ],
+    default: []
+  },
+  specIncomplete: { type: Boolean, default: false },
+  approvalDeadline: {
+    type: new Schema({ remindedAt: Date, warnedAt: Date }, { _id: false }),
+    default: undefined
+  },
   isDeleted: {
     type: Boolean,
     default: false
@@ -338,6 +455,9 @@ PurchaseRequisitionSchema.pre('save', async function(next) {
   this.estimatedTotal = this.items.reduce((sum: number, item: any) => {
     return sum + (item.estimatedTotalPrice || 0);
   }, 0);
+
+  // Open while any flag is. An update that bypasses save() must set this itself.
+  this.specIncomplete = (this.specFlags || []).some((flag: ISpecFlag) => !flag.resolvedAt);
 
   next();
 });

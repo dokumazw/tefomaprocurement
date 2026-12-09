@@ -13,6 +13,7 @@ import { firstError, validateSupplierProfileUpdate, type FieldErrors } from '@fo
 import FieldError from '../../components/FieldError';
 import { serverFieldErrors, useFormValidation } from '../../lib/useFormValidation';
 import { useAuth } from '../../context/AuthContext';
+import MyContracts from '../../components/contracts/MyContracts';
 
 /** Where a requested banking change stands, in the supplier's terms. */
 const BANK_CHANGE_STATUS: Record<string, string> = {
@@ -551,6 +552,9 @@ export default function SupplierProfile() {
             Save Changes
           </button>
         </div>
+
+        {/* Read only: procurement records and changes contracts. */}
+        <MyContracts />
       </div>
     </div>
   );

@@ -24,7 +24,7 @@ const getInvoiceById = async (req: Request, res: Response): Promise<any> => {
         // approval trail.
         {
           path: 'purchaseOrder',
-          select: 'poNumber status currency items subtotal vatAmount totalAmount totalInvoiced totalPaid'
+          select: 'poNumber status currency items subtotal vatAmount totalAmount totalInvoiced totalPaid paymentBasis creditDays'
         },
         // Name only: the supplier's bank details are not shown here.
         { path: 'supplier', select: 'companyName email' },

@@ -11,7 +11,13 @@ const getPayments = async (req: Request, res: Response): Promise<any> => {
     const [payments, total] = await Promise.all([
       Payment.find(query)
         .populate('supplier', 'companyName')
-        .populate('invoices', 'invoiceNumber totalAmount status')
+        // Each invoice's date and its order's credit terms, so the list can
+        // show when the payment fell due.
+        .populate({
+          path: 'invoices',
+          select: 'invoiceNumber totalAmount status invoiceDate purchaseOrder',
+          populate: { path: 'purchaseOrder', select: 'poNumber paymentBasis creditDays' }
+        })
         .populate('createdBy', 'firstName lastName')
         .sort({ createdAt: -1 })
         .skip(skip)

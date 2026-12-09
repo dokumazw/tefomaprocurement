@@ -1,9 +1,10 @@
 import type { Request, Response } from 'express';
 
 import { PurchaseRequisition, PurchaseOrder, Quotation, Delivery } from '../../models/index.js';
-import { isProcurementHead } from '@fossil/shared';
+import { isProcurementHead, SPEC_FLAG_CLOSED_REQUISITION_STATUSES, canFlagRequisitionStatus } from '@fossil/shared';
 import { resolveUserDepartmentIds } from '../../lib/departmentScope.js';
 import { DELIVERED_TO_STORES, collectionState, storeRequisitionsByRequisition, unitsReceivedOn, type LinkedStoreRequisition } from '../../lib/requisitionLinks.js';
+import { REQUISITION_WAITING_FIELDS, requisitionWaitingSince } from '../../lib/waitingSince.js';
 
 // Statuses procurement works with, across every department.
 const PROCUREMENT_STATUSES = ['pending_acceptance', 'accepted', 'sourcing', 'quoted', 'ordered', 'completed'];
@@ -11,7 +12,7 @@ const PROCUREMENT_STATUSES = ['pending_acceptance', 'accepted', 'sourcing', 'quo
 // This feeds the requisitions table, so a row carries only what the table
 // shows or acts on; everything else comes from GET /requisitions/:id.
 // `items._id` is read for the line count only.
-const ROW_FIELDS = 'requisitionNumber title priority status createdAt department requestedBy rfq items._id budgetCheck restock';
+const ROW_FIELDS = 'requisitionNumber title priority status createdAt department requestedBy rfq items._id budgetCheck restock purchaseRoute pettyCash.recordedAt specIncomplete';
 // The RFQ form raises an RFQ from an accepted row of this list
 // (?status=accepted) and copies its lines and justification, so accepted rows
 // keep those in full.
@@ -50,6 +51,18 @@ const getPendingRequisitions = async (req: Request, res: Response): Promise<any>
       ];
     }
 
+    // How it is being bought. Records from before the petty cash route carry
+    // no route and count as procurement.
+    const { route } = req.query as Record<string, any>;
+    if (route === 'petty_cash') query.purchaseRoute = 'petty_cash';
+    else if (route === 'procurement') query.purchaseRoute = { $ne: 'petty_cash' };
+
+    // Still waiting on detail someone asked for; finished requisitions no longer are.
+    if ((req.query as Record<string, any>).spec === 'incomplete') {
+      query.specIncomplete = true;
+      (query.$and ||= []).push({ status: { $nin: SPEC_FLAG_CLOSED_REQUISITION_STATUSES } });
+    }
+
     const pageNum = Math.max(parseInt(String(page), 10) || 1, 1);
     const limitNum = Math.min(Math.max(parseInt(String(limit), 10) || 20, 1), 100);
     const skip = (pageNum - 1) * limitNum;
@@ -57,7 +70,7 @@ const getPendingRequisitions = async (req: Request, res: Response): Promise<any>
     const [total, requisitions] = await Promise.all([
       PurchaseRequisition.countDocuments(query),
       PurchaseRequisition.find(query)
-        .select(ROW_FIELDS)
+        .select(`${ROW_FIELDS} ${REQUISITION_WAITING_FIELDS}`)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNum)
@@ -66,7 +79,10 @@ const getPendingRequisitions = async (req: Request, res: Response): Promise<any>
 
     const requisitionIds = requisitions.map((r: any) => r._id);
     const rfqIds = requisitions.filter((r: any) => r.rfq).map((r: any) => r.rfq);
-    const acceptedIds = requisitions.filter((r: any) => r.status === 'accepted').map((r: any) => r._id);
+    // A petty cash requisition is never sourced, so it carries no RFQ source.
+    const acceptedIds = requisitions
+      .filter((r: any) => r.status === 'accepted' && r.purchaseRoute !== 'petty_cash')
+      .map((r: any) => r._id);
 
     // Everything below needs only the page's own ids, so it goes out at once
     // rather than one lookup after another.
@@ -164,6 +180,18 @@ const getPendingRequisitions = async (req: Request, res: Response): Promise<any>
         restock: Boolean(r.restock),
         rfq: r.rfq
       };
+
+      // When it reached the step it is at, for the row's waiting badge.
+      row.waitingSince = requisitionWaitingSince(r);
+
+      // Bought from petty cash rather than sourced; `recordedAt` says whether its receipt is in.
+      if (r.purchaseRoute === 'petty_cash') {
+        row.purchaseRoute = r.purchaseRoute;
+        row.pettyCash = { recordedAt: r.pettyCash?.recordedAt };
+      }
+
+      // Someone asked for detail that has not been given yet.
+      if (r.specIncomplete && canFlagRequisitionStatus(r.status)) row.specIncomplete = true;
 
       const source = sourceById.get(r._id.toString());
       if (source) {
