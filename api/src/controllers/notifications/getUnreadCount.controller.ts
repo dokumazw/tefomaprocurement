@@ -1,12 +1,11 @@
 import type { Request, Response } from 'express';
 import { Notification } from '../../models/index.js';
+import { countedUnreadQuery } from '../../models/Notification.model.js';
 
 const getUnreadCount = async (req: Request, res: Response): Promise<any> => {
   try {
-    const count = await Notification.countDocuments({
-      recipient: req.user!._id,
-      read: false
-    });
+    // Sign-in notices are left out: they are listed, but not counted.
+    const count = await Notification.countDocuments(countedUnreadQuery(req.user!._id));
 
     res.status(200).json({
       success: true,

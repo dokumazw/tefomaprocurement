@@ -5,8 +5,15 @@ import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { formatCurrency } from '../lib/constants';
 import { getCurrentSbuCurrency } from '../lib/sbu';
-import { PR_CANCELLATION_REASONS, isProcurementHead, validateRequisitionLineQuantity } from '@fossil/shared';
+import {
+  PR_CANCELLATION_REASONS,
+  TEXT_LIMITS,
+  isProcurementHead,
+  validateRequisitionDecision,
+  validateRequisitionLineQuantity
+} from '@fossil/shared';
 import PageHeader from '../components/PageHeader';
+import Modal, { ModalFooter } from '../components/Modal';
 import FieldError from '../components/FieldError';
 import { serverFieldErrors, useFormValidation } from '../lib/useFormValidation';
 import CancelWorkflowModal from '../components/CancelWorkflowModal';
@@ -105,6 +112,18 @@ export default function RequisitionDetail() {
   const qtyValidation = useFormValidation(validateRequisitionLineQuantity, { quantity: editQty });
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  // The department head's approval, the same decision the requisitions list offers.
+  const [showApproveModal, setShowApproveModal] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [approveComment, setApproveComment] = useState('');
+  // Set when the requisition is over budget; approving then needs a reason.
+  const [budgetWarning, setBudgetWarning] = useState<any>(null);
+  const [budgetOverrideReason, setBudgetOverrideReason] = useState('');
+  const approveValidation = useFormValidation(
+    (values: { action: string; comments: string; budgetOverrideReason: string }) =>
+      validateRequisitionDecision(values, { overBudget: !!budgetWarning }),
+    { action: 'approve', comments: approveComment, budgetOverrideReason }
+  );
 
   // The Head of Procurement reads requisitions through the procurement
   // endpoint like an officer; on their own department's requisitions they
@@ -304,6 +323,44 @@ export default function RequisitionDetail() {
     }
   };
 
+  const openApproveModal = () => {
+    setApproveComment('');
+    setBudgetOverrideReason('');
+    // Show the position recorded at submission straight away, so an over-budget
+    // request is visible before the approver clicks rather than after.
+    setBudgetWarning(requisition?.budgetCheck?.exceedsBudget ? requisition.budgetCheck : null);
+    approveValidation.reset();
+    setShowApproveModal(true);
+  };
+
+  const handleApprove = async () => {
+    if (!approveValidation.check()) return;
+    try {
+      setApproving(true);
+      await departmentAPI.approveRequisition(id, {
+        comments: approveComment,
+        // Empty unless the approver has given a reason for approving over budget.
+        budgetOverrideReason: budgetOverrideReason.trim() || undefined
+      });
+      showToast('Requisition approved and sent to stores', 'success');
+      setShowApproveModal(false);
+      fetchRequisition();
+    } catch (error: any) {
+      // The server refuses an over-budget approval until a reason is given:
+      // show the overrun and ask for one, rather than a bare error.
+      if (error.response?.status === 409 && error.response?.data?.requiresBudgetOverride) {
+        setBudgetWarning(error.response.data.budgetCheck || null);
+        showToast('This requisition is over budget. A reason is required to approve it.', 'error');
+        return;
+      }
+      if (!approveValidation.fromServer(error)) {
+        showToast(error.response?.data?.message || 'Failed to approve requisition', 'error');
+      }
+    } finally {
+      setApproving(false);
+    }
+  };
+
   // Straight to the new RFQ, where its next steps are.
   const handleRfqCreated = (rfqId?: string) => {
     setCreatingRfq(false);
@@ -387,15 +444,17 @@ export default function RequisitionDetail() {
         backLabel="Back to Requisitions"
         bottomSpacing="mb-4"
         title={requisition.title || 'Requisition'}
+        titleAddon={
+          <span
+            className={`px-2.5 py-1 rounded-full text-xs font-medium uppercase tracking-wide ${stage.className}`}
+            title={stage.hint || undefined}
+          >
+            {stage.label}
+          </span>
+        }
         subtitle={`#${requisition.requisitionNumber || `REQ-${requisition._id?.slice(-6).toUpperCase()}`}`}
         actions={
           <>
-            <span
-              className={`px-3 py-1.5 rounded-full text-sm font-medium ${stage.className}`}
-              title={stage.hint || undefined}
-            >
-              {stage.label}
-            </span>
             {isOwner && requisition.status === 'draft' && (
               <button
                 onClick={handleSubmit}
@@ -418,20 +477,145 @@ export default function RequisitionDetail() {
                 Submit
               </button>
             )}
-            {mayCancelRequisition && (
-              <button
-                type="button"
-                onClick={() => setShowCancelModal(true)}
-                disabled={cancelling}
-                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors flex items-center gap-2 disabled:opacity-50"
-              >
-                <Ban className="h-4 w-4" />
-                Cancel requisition
-              </button>
+            {/* Approve and Cancel as one joined group: square corners, no gap. */}
+            {(mayCancelRequisition || (isDepartment && requisition.status === 'pending_hod')) && (
+              <div role="group" aria-label="Requisition actions" className="inline-flex">
+                {isDepartment && requisition.status === 'pending_hod' && (
+                  <button
+                    type="button"
+                    onClick={openApproveModal}
+                    disabled={approving}
+                    className="px-4 py-2 border border-primary bg-primary text-white rounded-none text-sm font-medium hover:bg-primary-dark hover:border-primary-dark transition-colors flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <CheckCircle className="h-4 w-4" />
+                    {isOwner ? 'Send to Stores' : 'Approve'}
+                  </button>
+                )}
+                {mayCancelRequisition && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCancelModal(true)}
+                    disabled={cancelling}
+                    className="px-4 py-2 border border-gray-300 bg-white text-gray-700 rounded-none text-sm font-medium hover:bg-gray-50 transition-colors flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <Ban className="h-4 w-4" />
+                    Cancel
+                  </button>
+                )}
+              </div>
             )}
           </>
         }
       />
+
+      <Modal
+        isOpen={showApproveModal}
+        onClose={() => setShowApproveModal(false)}
+        title={isOwner ? 'Send to Stores' : 'Approve Requisition'}
+      >
+        <div ref={approveValidation.formRef} className="space-y-4">
+          <div className="p-4 bg-gray-50 rounded-xl">
+            <p className="text-sm text-gray-600">
+              {isOwner
+                ? 'As department head, your own requisition needs no other department approval. It goes to Stores for an availability check.'
+                : 'You are about to approve this requisition. It will be forwarded to Stores for an availability check.'}
+            </p>
+          </div>
+
+          {budgetWarning && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+              <p className="text-sm font-semibold text-red-800">
+                Over budget — {budgetWarning.departmentName || 'this department'} FY{budgetWarning.fiscalYear}
+              </p>
+              <dl className="mt-3 space-y-1 text-sm text-red-900">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-red-700">Available before this request</dt>
+                  <dd className="tabular-nums font-medium">
+                    {formatCurrency(Number(budgetWarning.availableBefore || 0), budgetWarning.currency || getCurrentSbuCurrency())}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-red-700">This request</dt>
+                  <dd className="tabular-nums font-medium">
+                    {formatCurrency(Number(budgetWarning.requestAmount || 0), budgetWarning.currency || getCurrentSbuCurrency())}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-t border-red-200 pt-1">
+                  <dt className="text-red-700">Would be over by</dt>
+                  <dd className="tabular-nums font-bold">
+                    {formatCurrency(Math.abs(Number(budgetWarning.availableAfter || 0)), budgetWarning.currency || getCurrentSbuCurrency())}
+                  </dd>
+                </div>
+              </dl>
+
+              <label htmlFor="detail-budget-override-reason" className="mt-4 block text-sm font-medium text-red-800">
+                Reason for approving over budget <span className="text-red-600">(required)</span>
+              </label>
+              <textarea
+                id="detail-budget-override-reason"
+                value={budgetOverrideReason}
+                onChange={(e) => setBudgetOverrideReason(e.target.value)}
+                rows={2}
+                maxLength={TEXT_LIMITS.long}
+                className="mt-1 w-full px-3 py-2 border border-red-300 rounded-lg text-sm focus:ring-2 focus:ring-red-200 focus:border-red-400 bg-white"
+                placeholder="e.g. Emergency plant breakdown, approved verbally by COO"
+                {...approveValidation.invalid('budgetOverrideReason')}
+              />
+              <FieldError message={approveValidation.errors.budgetOverrideReason} />
+              <p className="mt-2 text-xs text-red-700">
+                This is recorded against the requisition and Finance is notified.
+              </p>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="detail-approve-comment" className="block text-sm font-medium text-gray-700 mb-2">
+              Comments (Optional)
+            </label>
+            <textarea
+              id="detail-approve-comment"
+              value={approveComment}
+              onChange={(e) => setApproveComment(e.target.value)}
+              rows={3}
+              maxLength={TEXT_LIMITS.long}
+              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              placeholder="Add any comments..."
+              {...(approveValidation.errors.comments ? { 'aria-invalid': true as const } : {})}
+            />
+            <FieldError message={approveValidation.errors.comments} />
+          </div>
+
+          <ModalFooter>
+            <button
+              type="button"
+              onClick={() => setShowApproveModal(false)}
+              className="flex-1 py-2.5 border border-gray-200 rounded-xl font-medium hover:bg-gray-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleApprove}
+              disabled={approving}
+              className={`flex-1 py-2.5 rounded-xl font-medium transition-colors ${
+                budgetWarning
+                  ? 'border border-red-200 text-red-700 hover:bg-red-50'
+                  : 'bg-primary text-white hover:bg-primary-dark'
+              } disabled:opacity-50 disabled:cursor-not-allowed`}
+            >
+              {approving ? (
+                <Loader2 className="h-5 w-5 animate-spin mx-auto" />
+              ) : budgetWarning ? (
+                'Approve over budget'
+              ) : isOwner ? (
+                'Send to Stores'
+              ) : (
+                'Approve'
+              )}
+            </button>
+          </ModalFooter>
+        </div>
+      </Modal>
 
       <CancelWorkflowModal
         isOpen={showCancelModal}

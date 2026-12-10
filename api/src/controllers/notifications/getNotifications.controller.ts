@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { Notification } from '../../models/index.js';
+import { countedUnreadQuery } from '../../models/Notification.model.js';
 
 const getNotifications = async (req: Request, res: Response): Promise<any> => {
   try {
@@ -22,7 +23,8 @@ const getNotifications = async (req: Request, res: Response): Promise<any> => {
         .skip(skip)
         .limit(parseInt(limit)),
       Notification.countDocuments(query),
-      Notification.countDocuments({ recipient: req.user!._id, read: false })
+      // The same count as the badge: sign-in notices are not counted.
+      Notification.countDocuments(countedUnreadQuery(req.user!._id))
     ]);
 
     res.status(200).json({
