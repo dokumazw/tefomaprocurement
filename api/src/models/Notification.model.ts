@@ -64,6 +64,20 @@ export type NotificationType =
   | 'invoice_paid'
   | 'periodic_report';
 
+/**
+ * Kinds that are still listed but never add to the unread counter. A sign-in
+ * notice comes with every login, so counting it would keep the badge lit for
+ * nothing anyone has to act on.
+ */
+export const UNCOUNTED_NOTIFICATION_TYPES: NotificationType[] = ['login_successful'];
+
+/** The query for a user's notifications that count towards the unread badge. */
+export const countedUnreadQuery = (recipient: unknown) => ({
+  recipient,
+  read: false,
+  type: { $nin: UNCOUNTED_NOTIFICATION_TYPES }
+});
+
 export interface INotification extends Document {
   recipient: mongoose.Types.ObjectId | any;
   type: NotificationType;

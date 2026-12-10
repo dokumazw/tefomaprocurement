@@ -4,6 +4,8 @@ import { ArrowLeft } from 'lucide-react';
 
 type PageHeaderProps = {
   title: string;
+  /** Shown on the title's line, just after it, such as a status pill. */
+  titleAddon?: React.ReactNode;
   subtitle?: string;
   actions?: React.ReactNode;
   backTo?: string;
@@ -15,6 +17,7 @@ type PageHeaderProps = {
 
 export default function PageHeader({
   title,
+  titleAddon,
   subtitle,
   actions,
   backTo,
@@ -46,7 +49,14 @@ export default function PageHeader({
       )}
       <div className={`${bottomSpacing} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between`}>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
+          {titleAddon ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
+              {titleAddon}
+            </div>
+          ) : (
+            <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
+          )}
           {subtitle ? <p className="text-gray-500 mt-1">{subtitle}</p> : null}
         </div>
         {actions ? (
